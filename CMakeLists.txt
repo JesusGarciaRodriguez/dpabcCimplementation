@@ -9,22 +9,26 @@ set(CMAKE_C_STANDARD 11)
 set(DCMAKE_SH="CMAKE_SH-NOTFOUND")
 
 # Set folder paths
-SET(SRC_PATH "${CMAKE_CURRENT_SOURCE_DIR}/src")
-SET(HEADER_PATH "${CMAKE_CURRENT_SOURCE_DIR}/include")
-SET(LIB_PATH "${CMAKE_CURRENT_SOURCE_DIR}/lib")
-SET(TEST_PATH "${CMAKE_CURRENT_SOURCE_DIR}/test")
-
-
-# Includes
-include_directories(${HEADER_PATH})
+SET(SRC_PATH_PABC "${PROJECT_SOURCE_DIR}/src")
+SET(HEADER_PATH_PABC "${PROJECT_SOURCE_DIR}/include")
+SET(LIB_PATH_PABC "${PROJECT_SOURCE_DIR}/lib")
+SET(TEST_PATH_PABC "${PROJECT_SOURCE_DIR}/test")
 
 # Add libraries' subdirectories
-add_subdirectory("${LIB_PATH}/pfecCwrapper")
+add_subdirectory("${LIB_PATH_PABC}/pfecCwrapper")
+
+# Includes (must be after add_subdirectories for libraries. Alternatively, use target_include_directories)
+include_directories(${HEADER_PATH_PABC})
+
+# Example binary
+add_executable(dpabc_example 
+        "${SRC_PATH_PABC}/example/main.c")
+target_link_libraries(dpabc_example pfec_Miracl_Bls381_32)
 
 # Modifying output folders for libs/binaries
-set_target_properties(target
+set_target_properties(dpabc_example
 PROPERTIES
-ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/output/lib"
-LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/output/lib"
-RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/output/bin"
+ARCHIVE_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/output/lib"
+LIBRARY_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/output/lib"
+RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/output/bin"
 )
