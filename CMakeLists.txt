@@ -25,6 +25,13 @@ add_executable(dpabc_example
         "${SRC_PATH_PABC}/example/main.c")
 target_link_libraries(dpabc_example pfec_Miracl_Bls381_32)
 
+# Testing
+enable_testing()
+
+add_cmocka_test(pabcTestCmocka 
+                SOURCES "${TEST_PATH_PABC}/main.c" 
+                LINK_LIBRARIES pfec_Miracl_Bls381_32 cmocka)
+                
 # Modifying output folders for libs/binaries
 set_target_properties(dpabc_example
 PROPERTIES
