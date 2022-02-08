@@ -8,6 +8,11 @@ set(CMAKE_C_STANDARD 11)
 # Fix for sh.exe in path
 set(DCMAKE_SH="CMAKE_SH-NOTFOUND")
 
+# Fix for cmocka in windows
+if(WIN32)
+    set(CMOCKA_PATH "C:/msys64/var/local/cmocka/cmocka.dll")
+endif(WIN32)
+
 # Set folder paths
 SET(SRC_PATH_PABC "${PROJECT_SOURCE_DIR}/src")
 SET(HEADER_PATH_PABC "${PROJECT_SOURCE_DIR}/include")
@@ -39,3 +44,8 @@ ARCHIVE_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/output/lib"
 LIBRARY_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/output/lib"
 RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/output/bin"
 )
+
+# Fix for cmocka in windows
+if(WIN32)
+        file(COPY ${CMOCKA_PATH} DESTINATION ${PROJECT_BINARY_DIR})
+endif(WIN32)
