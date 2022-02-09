@@ -25,6 +25,8 @@ add_subdirectory("${LIB_PATH_PABC}/pfecCwrapper")
 # Includes (must be after add_subdirectories for libraries. Alternatively, use target_include_directories)
 include_directories(${HEADER_PATH_PABC})
 
+#TODO Library with dpabc functionality
+
 # Example binary
 add_executable(dpabc_example 
         "${SRC_PATH_PABC}/example/main.c")

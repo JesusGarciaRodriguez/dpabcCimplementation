@@ -1,6 +1,11 @@
 #ifndef DPABC_TYPES_H
 #define DPABC_TYPES_H
 
+#include <Zp.h>
+#include <g1.h>
+#include <g2.h>
+#include <g3.h>
+#include <pair.h>
 
 /**
  * @brief Encapsulated definition of the representation of a secret key of the scheme
@@ -26,11 +31,33 @@ typedef struct signatureImpl signature;
  */
 typedef struct zkTokenImpl zkToken;
 
+/**
+ * @brief Free memory from publicKey (and all its elements)
+ * 
+ * @param pk 
+ */
+void dpabcPkFree(publicKey *pk);
 
-//TODO Destroyers for types
+/**
+ * @brief Free memory from secret key (and all its elements)
+ * 
+ * @param sk 
+ */
+void dpabcSkFree(secretKey *sk);
 
+/**
+ * @brief Free memory from signature (and all its elements)
+ * 
+ * @param sign 
+ */
+void dpabcSignFree(signature *sign);
 
+/**
+ * @brief Free memory from secret zk token (and all its elements)
+ * 
+ * @param zk 
+ */
+void dpabcZkFree(zkToken *zk);
 
-void destro
 
 #endif 
