@@ -3,7 +3,7 @@
 #include "Dpabc_utils.h"
 #include <stddef.h>
 
-static int nattr=NATTRINI; //TODO Instead we could put an extra argument at keyGen (as keys are always used in other methods and have the number of attributes stored)
+static int nattr=NATTRINI; // Instead we could simply put an extra argument at keyGen (as keys are always used in other methods and have the number of attributes stored)
 static ranGen *rng;
 
 void changeNattr(int n){
@@ -18,6 +18,7 @@ void seedRng(char* seed,int n){
 
 
 void keyGen(secretKey ** sk, publicKey ** pk){
+    //Error handling: Check random generator ready
     secretKey * newsk;
     publicKey * newpk;
     //Generate random Zp elements for the secret key sk.
@@ -115,7 +116,7 @@ signature* sign(secretKey *sk, Zp *epoch, Zp *attributes[]){
         zpMul(aux,sk->y[i]);
         zpAdd(exp,aux);
     }
-    result->sigma2=g1Copy(result->sigma1);
+    result->sigma2=g2Copy(result->sigma1);
     zpMul(result->sigma2,exp);
     zpFree(aux);
     zpFree(exp);
@@ -124,20 +125,186 @@ signature* sign(secretKey *sk, Zp *epoch, Zp *attributes[]){
 
 
 signature* combine(publicKey *pks[], signature *signs[], int nkeys){
-
+    //Error handling: Number of signatures/keys is the same
+    //Error handling: Check same mprime/sigma1?
+    signature *result=malloc(sizeof(signature));
+    Zp *t[pks[0]->n];
+    G2 *aux;
+     //Get t<-H1(Verification keys)
+    hash1(pks,nkeys,t);
+    //Multiplication+exponentiation of sigma 2 of the signature shares.
+    result->mprime=zpCopy(signs[0]->mprime);
+    result->sigma1=g2Copy(signs[0]->sigma1);
+    result->sigma2=g2Copy(signs[0]->sigma2);
+    g2Mul(result->sigma2,t[0]);
+    for(int i=1;i<nkeys;i++){
+        if(i==1)
+            aux=g2Copy(signs[i]->sigma2);
+        else
+            g2CopyValue(aux,signs[i]->sigma2);
+        g2Mul(aux,t[i]);
+        g2Add(result->sigma2,aux);
+    }
+    g2Free(aux);
+    return result;
 }
 
 
 int verify(publicKey *pk, signature* sign, Zp *epoch, Zp *attributes[]){
-
+    //Error handling: Check number of attributes
+    G1 *el2, *aux, *generator;
+    G3 *lh, *rh;
+    int result;
+     //Check sigma1!=1G
+     if(g2IsUnity(sign->sigma1))
+        return 0;
+    //Obtain X * (Y_m')^m'* Prod (Y_i)^m_i
+    el2=g1Copy(pk->vx);
+    aux=g1Copy(pk->vy_m);
+    g1Mul(aux,sign->mprime);
+    g1Add(el2,aux);
+    g1CopyValue(aux,pk->vy_epoch);
+    g1Mul(aux,epoch);
+    g1Add(el2,aux);
+    for(int i=0;i<pk->n;i++){
+        g1CopyValue(aux,pk->vy[i]);
+        g1Mul(aux,attributes[i]);
+        g1Add(el2,aux);
+    }
+    //Check pairing condition e(sigma1, X * (Y_m')^m'* Prod (Y_i)^m_i )=e(sigma2,Group1generator)
+    generator=g1Generator();
+    lh=pair(el2, sign->sigma1);
+    rh=pair(generator, sign->sigma2);
+    result=g3equals(lh,rh);
+    g1Free(aux);
+    g1Free(el2);
+    g1Free(generator);
+    g3Free(lh);
+    g3Free(rh);
+    return result;
 }
 
-zkToken* presentZkToken(publicKey * pk, signature *sign, Zp *epoch, Zp *attributes[], int *indexReveal, int nIndexReveal, char *message, int messageSize){
-
+zkToken* presentZkToken(publicKey * pk, signature *sign, Zp *epoch, Zp *attributes[], int indexReveal[], int nIndexReveal, char *message, int messageSize){
+    //Error handling: Check random generator ready
+    //Error handling: Check number of attributes
+    //Error handling: Consistent and ordered revealed attributes
+    Zp *r,*t, *auxZp;
+    int nhidden=pk->n-nIndexReveal;
+    G2 *auxG2;
+    G1 *auxG1, *aux2G1;
+    G3 *pairRes;
+    zkToken  *token=malloc(sizeof(zkToken)+sizeof(Zp*[nhidden]));
+    token->n=nhidden;
+    //Hidden attributes
+    int hidden[nhidden];
+    computeHidden(hidden,indexReveal,nIndexReveal,pk->n,nhidden);
+    //Generate random Zp elements and sigma1', sigma2'
+    r=zpRandom(rng);
+    t=zpRandom(rng);
+    token->sigma1=g2Copy(sign->sigma1); //sigma1^r
+    g2Mul(token->sigma1,r);
+    token->sigma2=g2Copy(sign->sigma2); //(sigma2*sigma1^t)^r
+    auxG2=g2Copy(sign->sigma1);
+    g2Mul(auxG2,t);
+    g2Add(token->sigma2,auxG2);
+    g2Mul(token->sigma1,r);
+    //Generate random exponents for t, m' and hidden attributes
+    token->v_t=zpRandom(rng);
+    token->v_mprime=zpRandom(rng);
+    for(int j=0;j<nhidden;j++)
+        token->v_mj[j]=zpRandom(rng);
+    //Calculate c
+    auxG1=g1Generator();
+    g1Mul(auxG1,token->v_t);
+    aux2G1=g1Copy(pk->vy_m);
+    g1Mul(aux2G1,token->v_mprime);
+    g1Add(auxG1,aux2G1);
+    for(int j=0;j<nhidden;j++){
+        g1CopyValue(aux2G1,pk->vy[hidden[j]]);
+        g1Mul(aux2G1,token->v_mj[j]);
+        g1Add(auxG1,aux2G1);
+    }
+    pairRes=pair(auxG1,token->sigma1);
+    hash2(message,messageSize,pk,token->sigma1,token->sigma2,pairRes, &token->c);
+    //Calculate v_i= ran_i - c * i
+    auxZp=zpCopy(token->c);
+    zpMul(auxZp,t);
+    zpSub(token->v_t,auxZp);
+    zpCopyValue(auxZp,token->c);
+    zpMul(auxZp,sign->mprime);
+    zpSub(token->v_mprime,auxZp);
+    for(int j=0;j<nhidden;j++){
+        zpCopyValue(auxZp,token->c);
+        zpMul(auxZp,attributes[hidden[j]]);
+        zpSub(token->v_mj[j],auxZp);
+    }
+    zpFree(t);
+    zpFree(r);
+    zpFree(auxZp);
+    g1Free(auxG1);
+    g1Free(aux2G1);
+    g2Free(auxG2); 
+    g3Free(pairRes);
+    return token;
 }
 
-int verifyZkToken(zkToken *token, publicKey * pk, Zp *revealed[], int *indexReveal, int nReveal, char *message, int messageSize){
-
+int verifyZkToken(zkToken *token, publicKey * pk, Zp *epoch, Zp *revealed[], int indexReveal[], int nReveal, char *message, int messageSize){
+    //Error handling: Consistent and ordered revealed/hidden/total attributes
+    if(token->n+nReveal!=pk->n)
+        return 0;
+    G1 *auxEl, *auxG1;
+    G2 *auxG2;
+    Zp *auxZp;
+    G1 *el1Pair[2];
+    G2 *el2Pair[2];
+    G3 *pairRes;
+    int result;
+    //Compute hidden
+    int hidden[token->n];
+    computeHidden(hidden,indexReveal,nReveal,pk->n,token->n);
+    //Compute the necessary pairings/operations
+    auxEl=g1Generator();
+    g1Mul(auxEl,token->v_t);
+    auxG1=g1Copy(pk->vy_m);
+    g1Mul(auxG1,token->v_mprime);
+    g1Add(auxEl,auxG1);
+    g1CopyValue(auxG1,pk->vx);
+    g1InvMul(auxG1,token->c);
+    g1Add(auxEl,auxG1);
+    g1CopyValue(auxG1,pk->vy_epoch);
+    auxZp=zpCopy(token->c);
+    zpMul(auxZp,epoch);
+    g1InvMul(auxG1,auxZp);
+    g1Add(auxEl,auxG1);
+    for (int j=0;j<token->n;j++){
+        g1CopyValue(auxG1,pk->vy[hidden[j]]);
+        g1Mul(auxG1,token->v_mj[j]);
+        g1Add(auxEl,auxG1);
+    }
+    for (int j=0;j<nReveal;j++){
+        g1CopyValue(auxG1,pk->vy[indexReveal[j]]);
+        zpCopyValue(auxZp,token->c);
+        zpMul(auxZp,revealed[j]);
+        g1InvMul(auxG1,auxZp);
+        g1Add(auxEl,auxG1);
+    }
+    el1Pair[0]=auxEl;
+    g1Free(auxG1);
+    auxG1=g1Generator();
+    el1Pair[1]=auxG1;
+    el2Pair[0]=token->sigma1;
+    auxG2=g2Copy(token->sigma2);
+    g2Mul(auxG2,token->c);
+    el2Pair[1]=auxG2;
+    pairRes=multipair(el1Pair,el2Pair,2);
+    hash2(message,messageSize,pk,token->sigma1,token->sigma2,pairRes,&auxZp);
+    result=zpEquals(token->c,auxZp);
+    zpFree(auxZp);
+    g1Free(auxG1);
+    g1Free(auxEl);
+    g2Free(auxG2);
+    g3Free(pairRes);
+    return result;
 }
 
 
@@ -146,5 +313,20 @@ int verifyZkToken(zkToken *token, publicKey * pk, Zp *revealed[], int *indexReve
 void freeStateData(){
     if(rng!=NULL)
         rgFree(rng);
+}
+
+
+void computeHidden(int hidden[],int *indexReveal,int nIndexReveal,int n,int nhidden){
+    int k,i,h;
+        k=i=h=0;
+        while(i<n && k<nIndexReveal){
+            while(i<indexReveal[k]){
+                hidden[h++]=i++;
+            }
+            i++;
+            k++;
+        }
+        while (i<n)
+            hidden[h++]=i++;
 }
 

@@ -30,9 +30,9 @@ void hash1(publicKey *pks[], int nkeys,Zp *t[]);
  * @param pk Public key
  * @param sigma1 Sigma1 from signature
  * @param sigma2 Sigma2 from signature
- * @param product Product/pairing from scheme
+ * @param g3El G3 element, product/pairing result from scheme
  * @param result Result of hash
  */
-void hash2(char * m, int mLength, publicKey * pk, G2 * sigma1, G2 *sigma2, G3 * product, Zp ** result);
+void hash2(char * m, int mLength, publicKey * pk, G2 * sigma1, G2 *sigma2, G3 * g3El, Zp ** result);
 
 #endif

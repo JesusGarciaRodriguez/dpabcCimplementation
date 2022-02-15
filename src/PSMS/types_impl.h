@@ -5,6 +5,7 @@
 #include <g1.h>
 #include <g2.h>
 #include <g3.h>
+#include <stddef.h>
 
 //TODO Maybe change size_t type to smaller (potentially reduce a bit memory usage), as it will never be a huge amount of attributes
 

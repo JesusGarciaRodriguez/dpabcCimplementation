@@ -24,12 +24,40 @@ static void test_simple_add(void **state)
     zpFree(zRes);
 }
 
+static void test_hidden_indexes_computation(void **state)
+{
+    int n=7;
+    int nIndexReveal=3;
+    int indexReveal[]={0,1,4};
+    int nhidden=n-nIndexReveal;
+    int hidden[nhidden];
+    int k,i,h;
+    k=i=h=0;
+    while(i<n && k<nIndexReveal){
+        while(i<indexReveal[k]){
+            hidden[h++]=i++;
+        }
+        i++;
+        k++;
+    }
+    while (i<n){
+        hidden[h++]=i++;
+    }
+    //for(int j=0;j<nhidden;j++)
+    //   print_message("%d ", hidden[j]);
+    assert_int_equal(hidden[0],1);
+    assert_int_equal(hidden[1],3);
+    assert_int_equal(hidden[2],5);
+    assert_int_equal(hidden[3],6);
+}
+
 int main()
 {
     const struct CMUnitTest tests[] =
     {
         cmocka_unit_test(test),
-        cmocka_unit_test(test_simple_add)
+        cmocka_unit_test(test_simple_add),
+        cmocka_unit_test(test_hidden_indexes_computation)
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);

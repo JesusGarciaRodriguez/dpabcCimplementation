@@ -7,6 +7,7 @@
 
 #include <Dpabc_types.h>
 
+//TODO Use const for pointer parameters that are not modified (in all headers)
 
 /**
  * @brief Change the number of attributes considered for the operations of the scheme
@@ -82,13 +83,13 @@ int verify(publicKey *pk, signature* sign, Zp *epoch, Zp *attributes[]);
  * @param sign  Signature for which we are computing a zero-knowledge proof
  * @param epoch Epoch
  * @param attributes Signed attributes
- * @param indexReveal Indexes of the revealed attributes  (with respect to the whole set of attributes, starting from 0)
+ * @param indexReveal Indexes of the revealed attributes  (with respect to the whole set of attributes, starting from 0). Assumed to be in ascendent order
  * @param nIndexReveal Number of revealed attributes
  * @param message Message that will be signed for generating the zero-knowldege token
  * @param messageSize Size of the message to be signed
  * @return zkToken* Resulting zero-knowledge token (must be freed after usage), or null if something went wrong 
  */
-zkToken* presentZkToken(publicKey * pk, signature *sign, Zp *epoch, Zp *attributes[], int *indexReveal, int nIndexReveal, char *message, int messageSize);
+zkToken* presentZkToken(publicKey * pk, signature *sign, Zp *epoch, Zp *attributes[], int indexReveal[], int nIndexReveal, char *message, int messageSize);
 
 /**
  * @brief Verify a zero-knowledge token that reveals the attributes defined by their indexes (indexReveal). Revealed attributes are assumed to be on ascendent order in regards to their indexes.
@@ -96,14 +97,15 @@ zkToken* presentZkToken(publicKey * pk, signature *sign, Zp *epoch, Zp *attribut
  * 
  * @param token Zero-knowledge token
  * @param pk Public key
+ * @param epoch Epoch
  * @param revealed Revealed attributes, assumed to be in ascendent order (e.g., if token reveals attributes 0, 3, and 6, revealed is assumed to contain them in positions 0, 1 and 2 respectively)
- * @param indexReveal Indexes of revealed attributes (with respect to the whole set of attributes, starting from 0)
+ * @param indexReveal Indexes of revealed attributes (with respect to the whole set of attributes, starting from 0). Assumed to be in ascendent order
  * @param nReveal Number of revealed attributes
  * @param message Message that was be signed for generating the zero-knowldege token
  * @param messageSize Size of the signed message 
  * @return int 
  */
-int verifyZkToken(zkToken *token, publicKey * pk, Zp *revealed[], int *indexReveal, int nReveal, char *message, int messageSize);
+int verifyZkToken(zkToken *token, publicKey * pk, Zp *epoch, Zp *revealed[], int indexReveal[], int nReveal, char *message, int messageSize);
 
 /**
  * @brief Frees all necessary data associated to the scheme, e.g., rng
