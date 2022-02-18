@@ -1,17 +1,64 @@
 #include "Dpabc_utils.h"
 #include "types_impl.h"
-
-
-//TODO Implement
+#include <stdlib.h>
 
 void hash0(Zp *m[], int mSize, Zp ** z, G2 ** g){
-    
+    int zpBytes=zpByteSize();
+    int nBytes=mSize*zpBytes;
+    char bytes[nBytes];
+    for(int j=0;j<mSize;j++){
+        zpToBytes(bytes+(nBytes*j),m[j]);
+    }
+    *z=hashToZp(bytes,nBytes);
+    *g=hashToG2(bytes,nBytes);
 }
 
 void hash1(publicKey *pks[], int nkeys,Zp *t[]){
-
+    for(int i=0;i<nkeys;i++)
+        t[i]=hashPk(pks[i]);
 }
 
-void hash2(char * m, int mLength, publicKey * pk, G2 * sigma1, G2 *sigma2, G3 * g3El, Zp ** result){
 
+void hash2(char *m, int mLength, publicKey *pk, G2 *sigma1, G2 *sigma2, G3 *g3El, Zp **result){
+    int g1Bytes=g1ByteSize();
+    int g2Bytes=g2ByteSize();
+    int g3Bytes=g3ByteSize();
+    int nBytes=mLength+g1Bytes*(pk->n+3)+g2Bytes*2+g3Bytes;
+    char bytes[nBytes];
+    char * aux;
+    aux=bytes;
+    g1ToBytes(aux,pk->vx);
+    aux=aux+g1Bytes;
+    g1ToBytes(aux,pk->vy_m);
+    aux=aux+g1Bytes;
+    g1ToBytes(aux,pk->vy_epoch);
+    aux=aux+g1Bytes;
+    for(int i=0;i<pk->n;i++){
+        g1ToBytes(aux,pk->vy[i]);
+        aux=aux+g1Bytes;
+    }
+    g2ToBytes(aux,sigma1);
+    aux=aux+g2Bytes;
+    g2ToBytes(aux,sigma2);
+    aux=aux+g2Bytes;
+    g3ToBytes(aux,g3El);
+    aux=aux+g3Bytes;
+    memcpy(aux,m,mLength);
+    *result=hashToZp(bytes,nBytes);
 }
+
+
+        
+Zp *hashPk(publicKey * pk){
+    int g1Bytes=g1ByteSize();
+    int nBytes=g1Bytes*(pk->n+3);
+    char bytes[nBytes];
+    int k=0;
+    g1ToBytes(bytes+(g1Bytes*k++),pk->vx);
+    g1ToBytes(bytes+(g1Bytes*k++),pk->vy_m);
+    g1ToBytes(bytes+(g1Bytes*k++),pk->vy_epoch);
+    for(int i=0;i<pk->n;i++)
+        g1ToBytes(bytes+(g1Bytes*k++),pk->vy[i]);
+    return hashToZp(bytes,nBytes);
+}
+
