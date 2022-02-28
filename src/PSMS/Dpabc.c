@@ -10,7 +10,7 @@ void changeNattr(int n){
     nattr=n;
 }
 
-void seedRng(char* seed,int n){
+void seedRng(const char* seed,int n){
     if(rng!=NULL)
         rgFree(rng);
     rng=rgInit(seed,n);
@@ -47,7 +47,7 @@ void keyGen(secretKey ** sk, publicKey ** pk){
 }
 
 
-publicKey* keyAggr(publicKey *pks[], int nkeys){
+publicKey* keyAggr(const publicKey *pks[], int nkeys){
     //Error handling:Check sizes match for keys
     //Error handling: Check nkeys value
     size_t n=pks[0];
@@ -96,7 +96,7 @@ publicKey* keyAggr(publicKey *pks[], int nkeys){
 }
 
 
-signature* sign(secretKey *sk, Zp *epoch, Zp *attributes[]){
+signature* sign(const secretKey *sk, const Zp *epoch, const Zp *attributes[]){
     //Error handling: Check attributes/key sizes
     signature *result=malloc(sizeof(signature));
     Zp *exp, *aux;
@@ -124,7 +124,7 @@ signature* sign(secretKey *sk, Zp *epoch, Zp *attributes[]){
 }
 
 
-signature* combine(publicKey *pks[], signature *signs[], int nkeys){
+signature* combine(const publicKey *pks[], const signature *signs[], int nkeys){
     //Error handling: Number of signatures/keys is the same
     //Error handling: Check same mprime/sigma1?
     signature *result=malloc(sizeof(signature));
@@ -150,7 +150,7 @@ signature* combine(publicKey *pks[], signature *signs[], int nkeys){
 }
 
 
-int verify(publicKey *pk, signature* sign, Zp *epoch, Zp *attributes[]){
+int verify(const publicKey *pk, const signature* sign, const Zp *epoch, const Zp *attributes[]){
     //Error handling: Check number of attributes
     G1 *el2, *aux, *generator;
     G3 *lh, *rh;
@@ -184,7 +184,8 @@ int verify(publicKey *pk, signature* sign, Zp *epoch, Zp *attributes[]){
     return result;
 }
 
-zkToken* presentZkToken(publicKey * pk, signature *sign, Zp *epoch, Zp *attributes[], int indexReveal[], int nIndexReveal, char *message, int messageSize){
+zkToken* presentZkToken(const publicKey * pk, const signature *sign, const Zp *epoch, const Zp *attributes[], 
+        const int indexReveal[], int nIndexReveal, const char *message, int messageSize){
     //Error handling: Check random generator ready
     //Error handling: Check number of attributes
     //Error handling: Consistent and ordered revealed attributes
@@ -248,7 +249,8 @@ zkToken* presentZkToken(publicKey * pk, signature *sign, Zp *epoch, Zp *attribut
     return token;
 }
 
-int verifyZkToken(zkToken *token, publicKey * pk, Zp *epoch, Zp *revealed[], int indexReveal[], int nReveal, char *message, int messageSize){
+int verifyZkToken(const zkToken *token, const publicKey * pk, const Zp *epoch, const Zp *revealed[],
+        const int indexReveal[], int nReveal, const char *message, int messageSize){
     //Error handling: Consistent and ordered revealed/hidden/total attributes
     if(token->n+nReveal!=pk->n)
         return 0;

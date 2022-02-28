@@ -7,7 +7,7 @@
 
 #include <Dpabc_types.h>
 
-//TODO Use const for pointer parameters that are not modified (in all headers)
+//TODO Use const for pointer parameters that are not modified (in all headers). Issue: with underlying libraries not declaring const even if they are, causes warnings
 
 /**
  * @brief Change the number of attributes considered for the operations of the scheme
@@ -22,7 +22,7 @@ void changeNattr(int n);
  * @param seed Seed
  * @param n Seed length
  */
-void seedRng(char* seed, int n);
+void seedRng(const char* seed, int n);
 
 /**
  * @brief Generate secret and public key pair. They must be freed after usage
@@ -40,7 +40,7 @@ void keyGen(secretKey **sk, publicKey **pk);
  * @param nkeys Number of keys to aggregate
  * @return The aggregated public key (must be freed after usage), or null if something went wrong  
  */
-publicKey* keyAggr(publicKey *pks[], int nkeys);
+publicKey* keyAggr(const publicKey *pks[], int nkeys);
 
 /**
  * @brief Generate a signature over a set of attributes (the number of attributes is assumed to be the same as in the secret key) and epoch.
@@ -51,7 +51,7 @@ publicKey* keyAggr(publicKey *pks[], int nkeys);
  * @param attributes Attributes to be signed
  * @return signature* Generated signature (must be freed after usage), or null if something went wrong 
  */
-signature* sign(secretKey *sk, Zp *epoch, Zp *attributes[]);
+signature* sign(const secretKey *sk, const Zp *epoch, const Zp *attributes[]);
 
 /**
  * @brief Combine sigunatures generated with a set of signing keys. 
@@ -61,7 +61,7 @@ signature* sign(secretKey *sk, Zp *epoch, Zp *attributes[]);
  * @param nkeys Number of pks/signatures
  * @return signature*  Resulting signature (must be freed after usage), or null if something went wrong 
  */
-signature* combine(publicKey *pks[], signature *signs[], int nkeys);
+signature* combine(const publicKey *pks[], const signature *signs[], int nkeys);
 
 /**
  * @brief Verify a signature over a set of attributes (the number of attributes is assumed to be the same as in the public key) and epoch with respect to a public key
@@ -73,7 +73,7 @@ signature* combine(publicKey *pks[], signature *signs[], int nkeys);
  * @param attributes  Signed attributes
  * @return 1 if the signature is valid with respect to the public key, 0 otherwise 
  */
-int verify(publicKey *pk, signature* sign, Zp *epoch, Zp *attributes[]);
+int verify(const publicKey *pk, const signature* sign, const Zp *epoch, const Zp *attributes[]);
 
 /**
  * @brief Do a zero-konwledge proof to obtain a zero-knowledge token that reveals the attributes defined by their indexes (indexReveal)
@@ -89,7 +89,8 @@ int verify(publicKey *pk, signature* sign, Zp *epoch, Zp *attributes[]);
  * @param messageSize Size of the message to be signed
  * @return zkToken* Resulting zero-knowledge token (must be freed after usage), or null if something went wrong 
  */
-zkToken* presentZkToken(publicKey * pk, signature *sign, Zp *epoch, Zp *attributes[], int indexReveal[], int nIndexReveal, char *message, int messageSize);
+zkToken* presentZkToken(const publicKey * pk, const signature *sign, const Zp *epoch, const Zp *attributes[], 
+        const int indexReveal[], int nIndexReveal, const char *message, int messageSize);
 
 /**
  * @brief Verify a zero-knowledge token that reveals the attributes defined by their indexes (indexReveal). Revealed attributes are assumed to be on ascendent order in regards to their indexes.
@@ -105,7 +106,8 @@ zkToken* presentZkToken(publicKey * pk, signature *sign, Zp *epoch, Zp *attribut
  * @param messageSize Size of the signed message 
  * @return int 
  */
-int verifyZkToken(zkToken *token, publicKey * pk, Zp *epoch, Zp *revealed[], int indexReveal[], int nReveal, char *message, int messageSize);
+int verifyZkToken(const zkToken *token, const publicKey * pk, const Zp *epoch, const Zp *revealed[],
+        const int indexReveal[], int nReveal, const char *message, int messageSize);
 
 /**
  * @brief Frees all necessary data associated to the scheme, e.g., rng

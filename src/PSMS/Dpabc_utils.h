@@ -11,7 +11,7 @@
  * @param z Resulting Zp element
  * @param g Resulting G2 element
  */
-void hash0(Zp *m[], int mSize, Zp ** z, G2 ** g);
+void hash0(const Zp *m[], int mSize, Zp ** z, G2 ** g);
 
 /**
  * @brief Hash1 in PSMS scheme
@@ -20,7 +20,7 @@ void hash0(Zp *m[], int mSize, Zp ** z, G2 ** g);
  * @param nkeys Number of public keys
  * @param t Result of hash
  */
-void hash1(publicKey *pks[], int nkeys,Zp *t[]);
+void hash1(const publicKey *pks[], int nkeys,Zp *t[]);
 
 /**
  * @brief Hash2 in PSMS scheme
@@ -33,6 +33,6 @@ void hash1(publicKey *pks[], int nkeys,Zp *t[]);
  * @param g3El G3 element, product/pairing result from scheme
  * @param result Result of hash
  */
-void hash2(char * m, int mLength, publicKey * pk, G2 * sigma1, G2 *sigma2, G3 * g3El, Zp ** result);
+void hash2(const char * m, int mLength, const publicKey * pk, const G2 * sigma1, const G2 *sigma2, const G3 * g3El, Zp ** result);
 
 #endif
