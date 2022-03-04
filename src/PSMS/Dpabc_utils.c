@@ -1,25 +1,30 @@
 #include "Dpabc_utils.h"
 #include "types_impl.h"
 #include <stdlib.h>
+#include <string.h>
 
-void hash0(Zp *m[], int mSize, Zp ** z, G2 ** g){
+
+void hash0(const Zp *m[], int mSize, Zp ** z, G2 ** g){
+    int TAG_length=19;
     int zpBytes=zpByteSize();
     int nBytes=mSize*zpBytes;
-    char bytes[nBytes];
+    char bytes[nBytes+TAG_length];
     for(int j=0;j<mSize;j++){
-        zpToBytes(bytes+(nBytes*j),m[j]);
+        zpToBytes(bytes+TAG_length+(nBytes*j),m[j]);
     }
+    memcpy(bytes,"PABC-PSMS-V01-ENCZP",TAG_length); // Domain separation See https://datatracker.ietf.org/doc/draft-irtf-cfrg-hash-to-curve/
     *z=hashToZp(bytes,nBytes);
+    memcpy(bytes,"PABC-PSMS-V01-ENCEC",TAG_length);
     *g=hashToG2(bytes,nBytes);
 }
 
-void hash1(publicKey *pks[], int nkeys,Zp *t[]){
+void hash1(const publicKey *pks[], int nkeys,Zp *t[]){
     for(int i=0;i<nkeys;i++)
         t[i]=hashPk(pks[i]);
 }
 
 
-void hash2(char *m, int mLength, publicKey *pk, G2 *sigma1, G2 *sigma2, G3 *g3El, Zp **result){
+void hash2(const char * m, int mLength, const publicKey * pk, const G2 * sigma1, const G2 *sigma2, const G3 * g3El, Zp ** result){
     int g1Bytes=g1ByteSize();
     int g2Bytes=g2ByteSize();
     int g3Bytes=g3ByteSize();
