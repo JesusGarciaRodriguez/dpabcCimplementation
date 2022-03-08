@@ -18,6 +18,20 @@ void hash0(const Zp *m[], int mSize, Zp ** z, G2 ** g){
     *g=hashToG2(bytes,nBytes);
 }
 
+Zp *hashPk(const publicKey * pk){
+    int g1Bytes=g1ByteSize();
+    int nBytes=g1Bytes*(pk->n+3);
+    char bytes[nBytes];
+    int k=0;
+    g1ToBytes(bytes+(g1Bytes*k++),pk->vx);
+    g1ToBytes(bytes+(g1Bytes*k++),pk->vy_m);
+    g1ToBytes(bytes+(g1Bytes*k++),pk->vy_epoch);
+    for(int i=0;i<pk->n;i++)
+        g1ToBytes(bytes+(g1Bytes*k++),pk->vy[i]);
+    return hashToZp(bytes,nBytes);
+}
+
+
 void hash1(const publicKey *pks[], int nkeys,Zp *t[]){
     for(int i=0;i<nkeys;i++)
         t[i]=hashPk(pks[i]);
@@ -54,16 +68,4 @@ void hash2(const char * m, int mLength, const publicKey * pk, const G2 * sigma1,
 
 
         
-Zp *hashPk(publicKey * pk){
-    int g1Bytes=g1ByteSize();
-    int nBytes=g1Bytes*(pk->n+3);
-    char bytes[nBytes];
-    int k=0;
-    g1ToBytes(bytes+(g1Bytes*k++),pk->vx);
-    g1ToBytes(bytes+(g1Bytes*k++),pk->vy_m);
-    g1ToBytes(bytes+(g1Bytes*k++),pk->vy_epoch);
-    for(int i=0;i<pk->n;i++)
-        g1ToBytes(bytes+(g1Bytes*k++),pk->vy[i]);
-    return hashToZp(bytes,nBytes);
-}
 
