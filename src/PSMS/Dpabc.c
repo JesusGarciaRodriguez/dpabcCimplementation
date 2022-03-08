@@ -2,6 +2,8 @@
 #include "types_impl.h"
 #include "Dpabc_utils.h"
 #include <stddef.h>
+#include <stdlib.h>
+
 
 static int nattr=NATTRINI; // Instead we could simply put an extra argument at keyGen (as keys are always used in other methods and have the number of attributes stored)
 static ranGen *rng;
@@ -50,7 +52,7 @@ void keyGen(secretKey ** sk, publicKey ** pk){
 publicKey* keyAggr(const publicKey *pks[], int nkeys){
     //Error handling:Check sizes match for keys
     //Error handling: Check nkeys value
-    size_t n=pks[0];
+    size_t n=pks[0]->n;
     Zp *t[n];
     publicKey * avk=malloc(sizeof(publicKey)+sizeof(G1*[n]));
     G1 *aux;
@@ -61,7 +63,10 @@ publicKey* keyAggr(const publicKey *pks[], int nkeys){
     avk->vx=g1Copy(pks[0]->vx);
     g1Mul(avk->vx,t[0]);
     for(int i=1;i<nkeys;i++){
-        g1CopyValue(aux,pks[i]->vx);  
+        if(i==1)
+            aux=g1Copy(pks[i]->vx);
+        else
+            g1CopyValue(aux,pks[i]->vx);  
         g1Mul(aux,t[i]);
         g1Add(avk->vx,aux);
     }
@@ -91,6 +96,8 @@ publicKey* keyAggr(const publicKey *pks[], int nkeys){
             g1Add(avk->vy[j],aux);
         }
     }
+    for(int i=0;i<n;i++)
+        zpFree(t[i]);
     g1Free(aux);
     return avk;
 }
@@ -117,7 +124,7 @@ signature* sign(const secretKey *sk, const Zp *epoch, const Zp *attributes[]){
         zpAdd(exp,aux);
     }
     result->sigma2=g2Copy(result->sigma1);
-    zpMul(result->sigma2,exp);
+    g2Mul(result->sigma2,exp);
     zpFree(aux);
     zpFree(exp);
     return result;
@@ -182,6 +189,20 @@ int verify(const publicKey *pk, const signature* sign, const Zp *epoch, const Zp
     g3Free(lh);
     g3Free(rh);
     return result;
+}
+
+void computeHidden(int hidden[],const int *indexReveal,int nIndexReveal,int n,int nhidden){
+    int k,i,h;
+        k=i=h=0;
+        while(i<n && k<nIndexReveal){
+            while(i<indexReveal[k]){
+                hidden[h++]=i++;
+            }
+            i++;
+            k++;
+        }
+        while (i<n)
+            hidden[h++]=i++;
 }
 
 zkToken* presentZkToken(const publicKey * pk, const signature *sign, const Zp *epoch, const Zp *attributes[], 
@@ -257,8 +278,8 @@ int verifyZkToken(const zkToken *token, const publicKey * pk, const Zp *epoch, c
     G1 *auxEl, *auxG1;
     G2 *auxG2;
     Zp *auxZp;
-    G1 *el1Pair[2];
-    G2 *el2Pair[2];
+    //G1 *el1Pair[2];
+    //G2 *el2Pair[2];
     G3 *pairRes;
     int result;
     //Compute hidden
@@ -290,15 +311,18 @@ int verifyZkToken(const zkToken *token, const publicKey * pk, const Zp *epoch, c
         g1InvMul(auxG1,auxZp);
         g1Add(auxEl,auxG1);
     }
-    el1Pair[0]=auxEl;
-    g1Free(auxG1);
-    auxG1=g1Generator();
-    el1Pair[1]=auxG1;
-    el2Pair[0]=token->sigma1;
     auxG2=g2Copy(token->sigma2);
     g2Mul(auxG2,token->c);
+    g1Free(auxG1);
+    auxG1=g1Generator(); 
+    /* Using multiPair method
+    el1Pair[0]=auxEl;
+    el1Pair[1]=auxG1;
+    el2Pair[0]=token->sigma1;
     el2Pair[1]=auxG2;
     pairRes=multipair(el1Pair,el2Pair,2);
+    */
+    pairRes=doublepair(auxEl,auxG1,token->sigma1,auxG2); //Using doublePair method
     hash2(message,messageSize,pk,token->sigma1,token->sigma2,pairRes,&auxZp);
     result=zpEquals(token->c,auxZp);
     zpFree(auxZp);
@@ -318,17 +342,5 @@ void freeStateData(){
 }
 
 
-void computeHidden(int hidden[],int *indexReveal,int nIndexReveal,int n,int nhidden){
-    int k,i,h;
-        k=i=h=0;
-        while(i<n && k<nIndexReveal){
-            while(i<indexReveal[k]){
-                hidden[h++]=i++;
-            }
-            i++;
-            k++;
-        }
-        while (i<n)
-            hidden[h++]=i++;
-}
+
 

@@ -1,44 +1,57 @@
 #include <stdio.h>
 #include <Zp.h>
-#include <g1.h>
-#include <g2.h>
-#include <g3.h>
-#include <pair.h>
+#include <Dpabc.h>
+
 
 
 int main() {
-    char bytes[]="RandomBytes";
-    Zp *a = zpFromInt(5);
-    Zp *b = zpFromInt(8);
-    zpAdd(a,b);
+    printf("Starting example\n");
+    int nattr=3;
+	int nkeys=2;
+    char * seed="SeedForMainExample";
+	char * msg="signedMessage";
+	int msgLength=13;
+	int seedLength=40;
+	Zp *attributes[nattr];
+	ranGen * rng=rgInit(seed,seedLength);
+	publicKey *pks[nkeys];
+	publicKey *aggrKey;
+	secretKey *sks[nkeys];
+	signature *partialSigns[nkeys];
+	signature *combinedSignature;
+	zkToken* token;
+	int nIndexReveal=2;
+    int indexReveal[]={0,2};
+	Zp *revealedAttributes[nIndexReveal];
+	Zp *epoch=zpFromInt(12034);
 
-    printf( "sum is ");
-    zpPrint(a);
-    printf("\n");
-    zpFree(a);
-    zpFree(b);
-    a=zpRandom(rgInit(bytes,sizeof(bytes)/sizeof(bytes[0])));
-    printf("Random Zp\n");
-    zpPrint(a);
-    printf("\n");
-    zpFree(a);
-    G1 *g=g1Generator();
-    printf("G1 generator\n");
-    g1Print(g);
-    G2 *g2=g2Generator();
-    printf("G1 generator\n");
-    g2Print(g2);
-    G3 *g3=pair(g,g2);    
-    printf("e(g1,g2)\n");
-    g3Print(g3);
-    G1 * hashedG1=hashToG1(bytes,sizeof(bytes)/sizeof(bytes[0]));
-    printf("Hashed G1\n");
-    g1Print(hashedG1);
-    G2 * hashedG2=hashToG2(bytes,sizeof(bytes)/sizeof(bytes[0]));
-    printf("Hashed G2\n");
-    g2Print(hashedG2);
-    g1Free(g);
-    g2Free(g2);
-    g3Free(g3);
+    changeNattr(nattr);
+	seedRng(seed,seedLength);
+	for(int i=0;i<nattr;i++)
+		attributes[i]=zpRandom(rng);
+	for(int i=0;i<nkeys;i++)
+		keyGen(&(sks[i]),&(pks[i]));
+	aggrKey=keyAggr((const publicKey **)pks,nkeys);
+	for(int i=0;i<nkeys;i++)
+		partialSigns[i]=sign(sks[i],epoch,(const Zp **)attributes);
+	combinedSignature=combine((const publicKey **)pks,(const signature **)partialSigns,nkeys);
+	printf("Verification result: %d\n",verify(aggrKey,combinedSignature,epoch,(const Zp **)attributes));
+	token=presentZkToken(aggrKey,combinedSignature,epoch,(const Zp **)attributes,indexReveal,nIndexReveal,msg,msgLength);
+	revealedAttributes[0]=zpCopy(attributes[0]);
+	revealedAttributes[1]=zpCopy(attributes[2]);
+	printf("Zk verification result: %d\n",verifyZkToken(token,aggrKey,epoch,(const Zp **)revealedAttributes,indexReveal,nIndexReveal,msg,msgLength));
+	for(int i=0;i<nattr;i++)
+		zpFree(attributes[i]);
+	for(int i=0;i<nkeys;i++){
+		dpabcPkFree(pks[i]);
+		dpabcSkFree(sks[i]);
+		dpabcSignFree(partialSigns[i]);
+	}
+	dpabcSignFree(combinedSignature);
+	dpabcPkFree(aggrKey);
+	for(int i=0;i<nIndexReveal;i++)
+		zpFree(revealedAttributes[i]);
+	dpabcZkFree(token);
+    zpFree(epoch);
     return 0;
 }

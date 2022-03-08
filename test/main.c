@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <cmocka.h>
 #include <Zp.h>
+#include <Dpabc.h>
 
 
 
@@ -27,7 +28,7 @@ static void test_hidden_indexes_computation(void **state)
     }
     //for(int j=0;j<nhidden;j++)
     //   print_message("%d ", hidden[j]);
-    assert_int_equal(hidden[0],1);
+    assert_int_equal(hidden[0],2);
     assert_int_equal(hidden[1],3);
     assert_int_equal(hidden[2],5);
     assert_int_equal(hidden[3],6);
@@ -35,77 +36,60 @@ static void test_hidden_indexes_computation(void **state)
 
 static void test_simple_complete_flow(void **state)
 {
+	int nattr=3;
+	int nkeys=2;
     char * seed="SeedForTHeTest_test_simple_complete_flow";
-}
+	char * msg="signedMessage";
+	int msgLength=13;
+	int seedLength=40;
+	Zp *attributes[nattr];
+	ranGen * rng=rgInit(seed,seedLength);
+	publicKey *pks[nkeys];
+	publicKey *aggrKey;
+	secretKey *sks[nkeys];
+	signature *partialSigns[nkeys];
+	signature *combinedSignature;
+	zkToken* token;
+	int nIndexReveal=2;
+    int indexReveal[]={0,2};
+	Zp *revealedAttributes[nIndexReveal];
+	Zp *epoch=zpFromInt(12034);
 
-/*
-	@Test
-	public void testCompletePSFlow() throws MSSetupException {
-		//Set specific seed for attribute generation
-		int seedLength = FIELD_BYTES;
-		RAND rng = new RAND();
-		rng.clean();
-		byte[] raw=new byte[seedLength];
-		for (int i=0;i<seedLength;i++) raw[i]=(byte) (i+1);
-		rng.seed(seedLength,raw);
-		//Generate attributes as random ZpElements and a random epoch.
-		Map<String, ZpElement> attributes=new HashMap<>();
-		for(String attr:attrNames){
-			attributes.put(attr,new ZpElementBLS461(BIG.randomnum(p, rng)));
-		}
-		ZpElement epoch=new ZpElementBLS461(BIG.randomnum(p, rng));
-		//Create a PS-scheme instantiation
-		MS psScheme=new PSms();
-		//Generate auxArg and setup
-		MSauxArg auxArg=new PSauxArg(PAIRING_NAME,attrNames);
-		psScheme.setup(nServers,auxArg, seed);
-		//KeyGeneration for each server
-		MSprivateKey[] serverSK=new MSprivateKey[nServers];
-		MSverfKey[] serverVK=new MSverfKey[nServers];
-		for(int i=0;i<nServers;i++){
-			Pair<MSprivateKey,MSverfKey> keys=psScheme.kg();
-			serverSK[i]=keys.getFirst();
-			serverVK[i]=keys.getSecond();
-		}
-		//Obtaining the aggregated verification key
-		MSverfKey avk=psScheme.kAggreg(serverVK);
-		//Constructing the message for signing (attributes)
-		MSmessage mAttr=new PSmessage(attributes,epoch);
-		//Signature share for each server
-		MSsignature[] signShares=new MSsignature[nServers];
-		for(int i=0;i<nServers;i++){
-			signShares[i]=psScheme.sign(serverSK[i],mAttr);
-		}
-		//Combining shares in one signature
-		MSsignature signature=psScheme.comb(serverVK, signShares);
-		//Verifying the signature
-		assertThat(psScheme.verf(avk,mAttr,signature), is(true));
-		//Revealed attributes and signed message
-		Set<String> revealedAttributesNames=new HashSet<>();
-		revealedAttributesNames.add("age");
-		Map<String,ZpElement> revAttr=new HashMap<>();
-		for(String attr:revealedAttributesNames)
-			revAttr.put(attr,attributes.get(attr));
-		MSmessage mRevealAttr=new PSmessage(revAttr,epoch);
-		String message="TestMessage";
-		//Token generation
-		//long start=System.currentTimeMillis();
-		MSzkToken token=psScheme.presentZKtoken(avk,revealedAttributesNames,mAttr,message,signature);
-		//long end=System.currentTimeMillis();
-		//System.out.println(end-start);
-		//Token verification
-		//start=System.currentTimeMillis();
-		assertThat(psScheme.verifyZKtoken(token,avk,message,mRevealAttr),is(true));
-		//end=System.currentTimeMillis();
-		//System.out.println(end-start);
+	changeNattr(nattr);
+	seedRng(seed,seedLength);
+	for(int i=0;i<nattr;i++)
+		attributes[i]=zpRandom(rng);
+	for(int i=0;i<nkeys;i++)
+		keyGen(&sks[i],&pks[i]);
+	aggrKey=keyAggr((const publicKey **)pks,nkeys);
+	for(int i=0;i<nkeys;i++)
+		partialSigns[i]=sign(sks[i],epoch,(const Zp **)attributes);
+	combinedSignature=combine((const publicKey **)pks,(const signature **)partialSigns,nkeys);
+	assert_true(verify(aggrKey,combinedSignature,epoch,(const Zp **)attributes));
+	token=presentZkToken(aggrKey,combinedSignature,epoch,(const Zp **)attributes,indexReveal,nIndexReveal,msg,msgLength);
+	revealedAttributes[0]=zpCopy(attributes[0]);
+	revealedAttributes[1]=zpCopy(attributes[2]);
+	assert_true(verifyZkToken(token,aggrKey,epoch,(const Zp **)revealedAttributes,indexReveal,nIndexReveal,msg,msgLength));
+	for(int i=0;i<nattr;i++)
+		zpFree(attributes[i]);
+	for(int i=0;i<nkeys;i++){
+		dpabcPkFree(pks[i]);
+		dpabcSkFree(sks[i]);
+		dpabcSignFree(partialSigns[i]);
 	}
-*/
+	dpabcSignFree(combinedSignature);
+	dpabcPkFree(aggrKey);
+	for(int i=0;i<nIndexReveal;i++)
+		zpFree(revealedAttributes[i]);
+	dpabcZkFree(token);
+}
 
 int main()
 {
     const struct CMUnitTest tests[] =
     {
-        cmocka_unit_test(test_hidden_indexes_computation)
+        cmocka_unit_test(test_hidden_indexes_computation),
+		cmocka_unit_test(test_simple_complete_flow)
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);

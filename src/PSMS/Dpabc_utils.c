@@ -10,7 +10,7 @@ void hash0(const Zp *m[], int mSize, Zp ** z, G2 ** g){
     int nBytes=mSize*zpBytes;
     char bytes[nBytes+TAG_length];
     for(int j=0;j<mSize;j++){
-        zpToBytes(bytes+TAG_length+(nBytes*j),m[j]);
+        zpToBytes(bytes+TAG_length+(zpBytes*j),m[j]);
     }
     memcpy(bytes,"PABC-PSMS-V01-ENCZP",TAG_length); // Domain separation See https://datatracker.ietf.org/doc/draft-irtf-cfrg-hash-to-curve/
     *z=hashToZp(bytes,nBytes);

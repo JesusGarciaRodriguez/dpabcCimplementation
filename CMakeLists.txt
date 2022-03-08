@@ -25,19 +25,30 @@ add_subdirectory("${LIB_PATH_PABC}/pfecCwrapper")
 # Includes (must be after add_subdirectories for libraries. Alternatively, use target_include_directories)
 include_directories(${HEADER_PATH_PABC})
 
-#TODO Library with dpabc functionality
+#Library with dpabc functionality (PSMS+MiraclBls381)
+add_library(dpabc_psms_miraclbls381 STATIC 
+        "${SRC_PATH_PABC}/PSMS/Dpabc_utils.h"
+        "${SRC_PATH_PABC}/PSMS/types_impl.h"
+        "${SRC_PATH_PABC}/PSMS/Dpabc_utils.c"
+        "${SRC_PATH_PABC}/PSMS/Dpabc_types.c"
+        "${SRC_PATH_PABC}/PSMS/Dpabc.c"
+        )
+
+target_include_directories(dpabc_psms_miraclbls381 PUBLIC ${HEADER_PATH_PABC})
+
+target_link_libraries(dpabc_psms_miraclbls381 pfec_Miracl_Bls381_32)
 
 # Example binary
 add_executable(dpabc_example 
         "${SRC_PATH_PABC}/example/main.c")
-target_link_libraries(dpabc_example pfec_Miracl_Bls381_32)
+target_link_libraries(dpabc_example dpabc_psms_miraclbls381)
 
 # Testing
 enable_testing()
 
 add_cmocka_test(pabcTestCmocka 
                 SOURCES "${TEST_PATH_PABC}/main.c" 
-                LINK_LIBRARIES pfec_Miracl_Bls381_32 cmocka)
+                LINK_LIBRARIES dpabc_psms_miraclbls381 cmocka)
                 
 # Modifying output folders for libs/binaries
 set_target_properties(dpabc_example

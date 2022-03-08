@@ -1,6 +1,6 @@
 #include <Dpabc_types.h>
 #include "types_impl.h"
-
+#include <stdlib.h>
 
 void dpabcPkFree(publicKey *pk){
     g1Free(pk->vx);
@@ -23,7 +23,7 @@ void dpabcSkFree(secretKey *sk){
 
 
 void dpabcSignFree(signature *sign){
-    g2Free(sign->mprime);
+    zpFree(sign->mprime);
     g2Free(sign->sigma1);
     g2Free(sign->sigma2);
     free(sign);

@@ -8,13 +8,14 @@
 #include <Dpabc_types.h>
 
 //TODO Use const for pointer parameters that are not modified (in all headers). Issue: with underlying libraries not declaring const even if they are, causes warnings
+// Issue with double pointers: forcing user to cast to const
 
 /**
  * @brief Change the number of attributes considered for the operations of the scheme
  * 
  * @param n Number of attributes
  */
-void changeNattr(int n);
+void changeNattr(int n); //TODO Think about this "initialization" (other options: macros/compile, just extra argument when generating keys...)
 
 /**
  * @brief Seed the secure random number generator used in the scheme
