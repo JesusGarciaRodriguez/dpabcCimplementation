@@ -8,7 +8,7 @@ int main() {
     printf("Starting example\n");
     int nattr=3;
 	int nkeys=2;
-    char * seed="SeedForMainExample";
+    char * seed="SeedForMainExampleBinary";
 	char * msg="signedMessage";
 	int msgLength=13;
 	int seedLength=40;
@@ -53,5 +53,7 @@ int main() {
 		zpFree(revealedAttributes[i]);
 	dpabcZkFree(token);
     zpFree(epoch);
+	rgFree(rng);
+	dpabcFreeStateData();
     return 0;
 }

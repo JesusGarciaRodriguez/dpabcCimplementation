@@ -114,7 +114,7 @@ int verifyZkToken(const zkToken *token, const publicKey * pk, const Zp *epoch, c
  * @brief Frees all necessary data associated to the scheme, e.g., rng
  * 
  */
-void freeStateData();
+void dpabcFreeStateData();
 
 
 #endif 

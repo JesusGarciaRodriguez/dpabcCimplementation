@@ -7,6 +7,7 @@
 
 static int nattr=NATTRINI; // Instead we could simply put an extra argument at keyGen (as keys are always used in other methods and have the number of attributes stored)
 static ranGen *rng;
+//TODO Change comments to additive notation
 
 void changeNattr(int n){
     nattr=n;
@@ -53,13 +54,13 @@ publicKey* keyAggr(const publicKey *pks[], int nkeys){
     //Error handling:Check sizes match for keys
     //Error handling: Check nkeys value
     size_t n=pks[0]->n;
-    Zp *t[n];
+    Zp *t[nkeys];
     publicKey * avk=malloc(sizeof(publicKey)+sizeof(G1*[n]));
     G1 *aux;
     //Generate t<-H1(Verification keys)
     hash1(pks,nkeys,t);
-    // Multiplication+exponentiation of member X of the verification keys (Getting X member of Avk).
     avk->n=n;
+    // Multiplication+exponentiation of member X of the verification keys (Getting X member of Avk).
     avk->vx=g1Copy(pks[0]->vx);
     g1Mul(avk->vx,t[0]);
     for(int i=1;i<nkeys;i++){
@@ -96,7 +97,7 @@ publicKey* keyAggr(const publicKey *pks[], int nkeys){
             g1Add(avk->vy[j],aux);
         }
     }
-    for(int i=0;i<n;i++)
+    for(int i=0;i<nkeys;i++)
         zpFree(t[i]);
     g1Free(aux);
     return avk;
@@ -135,9 +136,9 @@ signature* combine(const publicKey *pks[], const signature *signs[], int nkeys){
     //Error handling: Number of signatures/keys is the same
     //Error handling: Check same mprime/sigma1?
     signature *result=malloc(sizeof(signature));
-    Zp *t[pks[0]->n];
+    Zp *t[nkeys];
     G2 *aux;
-     //Get t<-H1(Verification keys)
+    //Get t<-H1(Verification keys)
     hash1(pks,nkeys,t);
     //Multiplication+exponentiation of sigma 2 of the signature shares.
     result->mprime=zpCopy(signs[0]->mprime);
@@ -152,6 +153,8 @@ signature* combine(const publicKey *pks[], const signature *signs[], int nkeys){
         g2Mul(aux,t[i]);
         g2Add(result->sigma2,aux);
     }
+    for(int i=0;i<nkeys;i++)
+        zpFree(t[i]);
     g2Free(aux);
     return result;
 }
@@ -162,8 +165,8 @@ int verify(const publicKey *pk, const signature* sign, const Zp *epoch, const Zp
     G1 *el2, *aux, *generator;
     G3 *lh, *rh;
     int result;
-     //Check sigma1!=1G
-     if(g2IsUnity(sign->sigma1))
+    //Check sigma1!=1G
+    if(g2IsUnity(sign->sigma1))
         return 0;
     //Obtain X * (Y_m')^m'* Prod (Y_i)^m_i
     el2=g1Copy(pk->vx);
@@ -229,7 +232,7 @@ zkToken* presentZkToken(const publicKey * pk, const signature *sign, const Zp *e
     auxG2=g2Copy(sign->sigma1);
     g2Mul(auxG2,t);
     g2Add(token->sigma2,auxG2);
-    g2Mul(token->sigma1,r);
+    g2Mul(token->sigma2,r);
     //Generate random exponents for t, m' and hidden attributes
     token->v_t=zpRandom(rng);
     token->v_mprime=zpRandom(rng);
@@ -247,7 +250,8 @@ zkToken* presentZkToken(const publicKey * pk, const signature *sign, const Zp *e
         g1Add(auxG1,aux2G1);
     }
     pairRes=pair(auxG1,token->sigma1);
-    hash2(message,messageSize,pk,token->sigma1,token->sigma2,pairRes, &token->c);
+    //TODO Valgrind complains about uninitialized value coming from g2ToBytes/ECP2_BLS12381_toOctet (cannot find that issue)
+    hash2(message,messageSize,pk,token->sigma1,token->sigma2,pairRes, &token->c); 
     //Calculate v_i= ran_i - c * i
     auxZp=zpCopy(token->c);
     zpMul(auxZp,t);
@@ -277,7 +281,7 @@ int verifyZkToken(const zkToken *token, const publicKey * pk, const Zp *epoch, c
         return 0;
     G1 *auxEl, *auxG1;
     G2 *auxG2;
-    Zp *auxZp;
+    Zp *auxZp, *aux2Zp;
     //G1 *el1Pair[2];
     //G2 *el2Pair[2];
     G3 *pairRes;
@@ -323,9 +327,10 @@ int verifyZkToken(const zkToken *token, const publicKey * pk, const Zp *epoch, c
     pairRes=multipair(el1Pair,el2Pair,2);
     */
     pairRes=doublepair(auxEl,auxG1,token->sigma1,auxG2); //Using doublePair method
-    hash2(message,messageSize,pk,token->sigma1,token->sigma2,pairRes,&auxZp);
-    result=zpEquals(token->c,auxZp);
+    hash2(message,messageSize,pk,token->sigma1,token->sigma2,pairRes,&aux2Zp);
+    result=zpEquals(token->c,aux2Zp);
     zpFree(auxZp);
+    zpFree(aux2Zp);
     g1Free(auxG1);
     g1Free(auxEl);
     g2Free(auxG2);
@@ -336,7 +341,7 @@ int verifyZkToken(const zkToken *token, const publicKey * pk, const Zp *epoch, c
 
 
 
-void freeStateData(){
+void dpabcFreeStateData(){
     if(rng!=NULL)
         rgFree(rng);
 }

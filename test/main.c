@@ -38,7 +38,7 @@ static void test_simple_complete_flow(void **state)
 {
 	int nattr=3;
 	int nkeys=2;
-    char * seed="SeedForTHeTest_test_simple_complete_flow";
+    char * seed="SeedForTheTest_test_simple_complete_flow";
 	char * msg="signedMessage";
 	int msgLength=13;
 	int seedLength=40;
@@ -82,6 +82,8 @@ static void test_simple_complete_flow(void **state)
 	for(int i=0;i<nIndexReveal;i++)
 		zpFree(revealedAttributes[i]);
 	dpabcZkFree(token);
+	rgFree(rng);
+	dpabcFreeStateData();
 }
 
 int main()
