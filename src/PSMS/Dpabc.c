@@ -167,7 +167,7 @@ int verify(const publicKey *pk, const signature* sign, const Zp *epoch, const Zp
     G3 *lh, *rh;
     int result;
     //Check sigma1!=1G
-    if(g2IsUnity(sign->sigma1))
+    if(g2IsIdentity(sign->sigma1))
         return 0;
     //Obtain X * (Y_m')^m'* Prod (Y_i)^m_i
     el2=g1Copy(pk->vx);
