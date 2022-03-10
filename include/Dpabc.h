@@ -1,3 +1,14 @@
+/**
+ * @file Dpabc.h
+ * @author Jesús García Rodríguez
+ * @brief File with method definitions for a distributed p-ABC scheme.
+ *
+ * This file defines the methods related to a distributed privacy-preserving Attribute-Based Credential scheme, 
+ * including key generation, public key aggregation, issuance (signing and combining), verification, 
+ * and gereration/verification of zero-knowledge presentations. 
+ * 
+ * @see https://github.com/JesusGarciaRodriguez/dpabcCimplementation
+ */
 #ifndef DPABC_H
 #define DPABC_H
 
@@ -55,10 +66,10 @@ publicKey* keyAggr(const publicKey *pks[], int nkeys);
 signature* sign(const secretKey *sk, const Zp *epoch, const Zp *attributes[]);
 
 /**
- * @brief Combine sigunatures generated with a set of signing keys. 
+ * @brief Combine signatures generated with a set of signing keys. 
  * 
  * @param pks Public keys
- * @param signatures Signatures
+ * @param signs Signatures (shares)
  * @param nkeys Number of pks/signatures
  * @return signature*  Resulting signature (must be freed after usage), or null if something went wrong 
  */

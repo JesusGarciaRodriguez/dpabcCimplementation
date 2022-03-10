@@ -1,6 +1,7 @@
 #include <Dpabc.h>
 #include "types_impl.h"
 #include "Dpabc_utils.h"
+#include <pair.h>
 #include <stddef.h>
 #include <stdlib.h>
 

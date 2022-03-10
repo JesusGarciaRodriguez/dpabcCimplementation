@@ -1,3 +1,13 @@
+/**
+ * @file Dpabc_types.h
+ * @author Jesús García Rodríguez
+ * @brief Type definitions (encapsulations) for dp-ABC elements and freeing methods
+ *
+ * This file defines the encapsulated types that will represent the elements srelated to a dp-ABC: keys, 
+ * signatures, zero-knowledge tokens...
+ * 
+ * @see https://github.com/JesusGarciaRodriguez/dpabcCimplementation
+ */
 #ifndef DPABC_TYPES_H
 #define DPABC_TYPES_H
 
@@ -5,7 +15,6 @@
 #include <g1.h>
 #include <g2.h>
 #include <g3.h>
-#include <pair.h>
 
 /**
  * @brief Encapsulated definition of the representation of a secret key of the scheme

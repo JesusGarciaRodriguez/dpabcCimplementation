@@ -35,6 +35,8 @@ int main() {
 	for(int i=0;i<nkeys;i++)
 		partialSigns[i]=sign(sks[i],epoch,(const Zp **)attributes);
 	combinedSignature=combine((const publicKey **)pks,(const signature **)partialSigns,nkeys);
+	printf("Verification result 0: %d\n",verify(pks[0],partialSigns[0],epoch,(const Zp **)attributes));
+	printf("Verification result 1: %d\n",verify(pks[1],partialSigns[1],epoch,(const Zp **)attributes));
 	printf("Verification result: %d\n",verify(aggrKey,combinedSignature,epoch,(const Zp **)attributes));
 	token=presentZkToken(aggrKey,combinedSignature,epoch,(const Zp **)attributes,indexReveal,nIndexReveal,msg,msgLength);
 	revealedAttributes[0]=zpCopy(attributes[0]);
