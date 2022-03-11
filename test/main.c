@@ -86,12 +86,84 @@ static void test_simple_complete_flow(void **state)
 	dpabcFreeStateData();
 }
 
+static void test_fraudulent_modifications_flow(void **state)
+{
+	int nattr=3;
+	int nkeys=2;
+    char * seed="SeedForTheTest_test_fraudulent_modifications";
+	char * msg="signedMessage";
+	int msgLength=13;
+	int seedLength=44;
+	Zp *attributes[nattr];
+	Zp *modifiedAttr[nattr];
+	ranGen * rng=rgInit(seed,seedLength);
+	publicKey *pks[nkeys];
+	publicKey *aggrKey;
+	secretKey *sks[nkeys];
+	signature *partialSigns[nkeys];
+	signature *combinedSignature;
+	zkToken* token;
+	int nIndexReveal=2;
+    int indexReveal[]={0,2};
+	Zp *revealedAttributes[nIndexReveal];
+	Zp *modifiedRevealedAttributes[nIndexReveal];
+	Zp *lessRevealedAttributes[nIndexReveal-1];
+	Zp *epoch=zpFromInt(12034);
+	Zp *modifiedEpoch=zpFromInt(15034);
+
+	changeNattr(nattr);
+	seedRng(seed,seedLength);
+	for(int i=0;i<nattr;i++)
+		attributes[i]=zpRandom(rng);
+	for(int i=0;i<nattr;i++)
+		modifiedAttr[i]=zpCopy(attributes[i]);
+	zpAdd(attributes[0],epoch);
+	for(int i=0;i<nkeys;i++)
+		keyGen(&sks[i],&pks[i]);
+	aggrKey=keyAggr((const publicKey **)pks,nkeys);
+	for(int i=0;i<nkeys;i++)
+		partialSigns[i]=sign(sks[i],epoch,(const Zp **)attributes);
+	combinedSignature=combine((const publicKey **)pks,(const signature **)partialSigns,nkeys);
+	assert_true(verify(aggrKey,combinedSignature,epoch,(const Zp **)attributes));
+	assert_false(verify(aggrKey,combinedSignature,modifiedEpoch,(const Zp **)attributes));
+	assert_false(verify(aggrKey,combinedSignature,epoch,(const Zp **)modifiedAttr));
+	token=presentZkToken(aggrKey,combinedSignature,epoch,(const Zp **)attributes,indexReveal,nIndexReveal,msg,msgLength);
+	revealedAttributes[0]=zpCopy(attributes[0]);
+	revealedAttributes[1]=zpCopy(attributes[2]);
+	modifiedRevealedAttributes[0]=zpCopy(attributes[0]);
+	modifiedRevealedAttributes[1]=zpCopy(attributes[2]);
+	lessRevealedAttributes[0]=zpCopy(attributes[0]);
+	zpAdd(modifiedRevealedAttributes[1],modifiedRevealedAttributes[0]);
+	assert_true(verifyZkToken(token,aggrKey,epoch,(const Zp **)revealedAttributes,indexReveal,nIndexReveal,msg,msgLength));
+	assert_false(verifyZkToken(token,aggrKey,epoch,(const Zp **)modifiedRevealedAttributes,indexReveal,nIndexReveal,msg,msgLength));
+	assert_false(verifyZkToken(token,aggrKey,epoch,(const Zp **)lessRevealedAttributes,indexReveal,nIndexReveal-1,msg,msgLength));
+	assert_false(verifyZkToken(token,aggrKey,modifiedEpoch,(const Zp **)revealedAttributes,indexReveal,nIndexReveal,msg,msgLength));
+	for(int i=0;i<nattr;i++)
+		zpFree(attributes[i]);
+	for(int i=0;i<nkeys;i++){
+		dpabcPkFree(pks[i]);
+		dpabcSkFree(sks[i]);
+		dpabcSignFree(partialSigns[i]);
+	}
+	dpabcSignFree(combinedSignature);
+	dpabcPkFree(aggrKey);
+	for(int i=0;i<nIndexReveal;i++){
+		zpFree(revealedAttributes[i]);
+		zpFree(modifiedRevealedAttributes[i]);
+	}	
+	zpFree(lessRevealedAttributes[0]);
+	dpabcZkFree(token);
+	rgFree(rng);
+	dpabcFreeStateData();
+}
+
 int main()
 {
     const struct CMUnitTest tests[] =
     {
         cmocka_unit_test(test_hidden_indexes_computation),
-		cmocka_unit_test(test_simple_complete_flow)
+		cmocka_unit_test(test_simple_complete_flow),
+		cmocka_unit_test(test_fraudulent_modifications_flow)
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);

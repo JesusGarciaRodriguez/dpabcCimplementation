@@ -18,6 +18,8 @@
 
 #include <Dpabc_types.h>
 
+//TODO Avoid (should we?) "DoS" by segmentation faults, etc. (e.g., token says correct n but array is shorter)
+
 //TODO Use const for pointer parameters that are not modified (in all headers). Issue: with underlying libraries not declaring const even if they are, causes warnings
 // Issue with double pointers: forcing user to cast to const
 

@@ -287,6 +287,8 @@ int verifyZkToken(const zkToken *token, const publicKey * pk, const Zp *epoch, c
     //G2 *el2Pair[2];
     G3 *pairRes;
     int result;
+    if(g2IsIdentity(token->sigma1) || g2IsIdentity(token->sigma2))
+        return 0;
     //Compute hidden
     int hidden[token->n];
     computeHidden(hidden,indexReveal,nReveal,pk->n,token->n);
@@ -343,8 +345,10 @@ int verifyZkToken(const zkToken *token, const publicKey * pk, const Zp *epoch, c
 
 
 void dpabcFreeStateData(){
-    if(rng!=NULL)
+    if(rng!=NULL){
         rgFree(rng);
+        rng=NULL;
+    }
 }
 
 
