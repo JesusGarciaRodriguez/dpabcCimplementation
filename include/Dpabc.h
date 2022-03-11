@@ -1,9 +1,10 @@
 /**
  * @file Dpabc.h
  * @author Jesús García Rodríguez
+ * 
  * @brief File with method definitions for a distributed p-ABC scheme.
  *
- * This file defines the methods related to a distributed privacy-preserving Attribute-Based Credential scheme, 
+ * @details This file defines the methods related to a distributed privacy-preserving Attribute-Based Credential scheme, 
  * including key generation, public key aggregation, issuance (signing and combining), verification, 
  * and gereration/verification of zero-knowledge presentations. 
  * 
