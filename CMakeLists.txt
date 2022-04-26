@@ -13,6 +13,11 @@ if(WIN32)
     set(CMOCKA_PATH "C:/msys64/var/local/cmocka/cmocka.dll")
 endif(WIN32)
 
+# Set default value for wrapper library instantiation 
+if(NOT WRAPPER_INSTANTIATION)
+    set(WRAPPER_INSTANTIATION "pfec_Miracl_Bls381_64")
+endif()
+
 # Set folder paths
 SET(SRC_PATH_PABC "${PROJECT_SOURCE_DIR}/src")
 SET(HEADER_PATH_PABC "${PROJECT_SOURCE_DIR}/include")
@@ -25,8 +30,8 @@ add_subdirectory("${LIB_PATH_PABC}/pfecCwrapper")
 # Includes (must be after add_subdirectories for libraries. Alternatively, use target_include_directories)
 include_directories(${HEADER_PATH_PABC})
 
-#Library with dpabc functionality (PSMS+MiraclBls381)
-add_library(dpabc_psms_miraclbls381 STATIC 
+#Library with dpabc functionality, wrapper instantiation established by user (or default)
+add_library(dpabc_psms STATIC 
         "${SRC_PATH_PABC}/PSMS/Dpabc_utils.h"
         "${SRC_PATH_PABC}/PSMS/types_impl.h"
         "${SRC_PATH_PABC}/PSMS/Dpabc_utils.c"
@@ -34,21 +39,21 @@ add_library(dpabc_psms_miraclbls381 STATIC
         "${SRC_PATH_PABC}/PSMS/Dpabc.c"
         )
 
-target_include_directories(dpabc_psms_miraclbls381 PUBLIC ${HEADER_PATH_PABC})
+target_include_directories(dpabc_psms PUBLIC ${HEADER_PATH_PABC})
 
-target_link_libraries(dpabc_psms_miraclbls381 pfec_Miracl_Bls381_32)
+target_link_libraries(dpabc_psms ${WRAPPER_INSTANTIATION})
 
 # Example binary
 add_executable(dpabc_example 
         "${SRC_PATH_PABC}/example/main.c")
-target_link_libraries(dpabc_example dpabc_psms_miraclbls381)
+target_link_libraries(dpabc_example dpabc_psms)
 
 # Testing
 enable_testing()
 
 add_cmocka_test(pabcTestCmocka 
                 SOURCES "${TEST_PATH_PABC}/main.c" 
-                LINK_LIBRARIES dpabc_psms_miraclbls381 cmocka)
+                LINK_LIBRARIES dpabc_psms cmocka)
                 
 # Modifying output folders for libs/binaries
 set_target_properties(dpabc_example
