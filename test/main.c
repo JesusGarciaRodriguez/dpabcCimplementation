@@ -39,8 +39,8 @@ static void test_simple_complete_flow(void **state)
 	int nattr=3;
 	int nkeys=2;
     char * seed="SeedForTheTest_test_simple_complete_flow";
-	char * msg="signedMessage";
-	int msgLength=13;
+	char * msg="signedMessage_flow";
+	int msgLength=18;
 	int seedLength=40;
 	Zp *attributes[nattr];
 	ranGen * rng=rgInit(seed,seedLength);
@@ -91,8 +91,8 @@ static void test_fraudulent_modifications_flow(void **state)
 	int nattr=3;
 	int nkeys=2;
     char * seed="SeedForTheTest_test_fraudulent_modifications";
-	char * msg="signedMessage";
-	int msgLength=13;
+	char * msg="signedMessage_fraud";
+	int msgLength=19;
 	int seedLength=44;
 	Zp *attributes[nattr];
 	Zp *modifiedAttr[nattr];
@@ -157,13 +157,82 @@ static void test_fraudulent_modifications_flow(void **state)
 	dpabcFreeStateData();
 }
 
+static void test_flow_with_serialization(void **state)
+{
+	int nattr=3;
+	int nkeys=2;
+    char * seed="SeedForTheTest_test_flow_with_serialization";
+	char * msg="signedMessage_serial";
+	int msgLength=20;
+	int seedLength=44;
+	Zp *attributes[nattr];
+	ranGen * rng=rgInit(seed,seedLength);
+	publicKey *pks[nkeys];
+	publicKey *aggrKey;
+	publicKey *aggrKeyRegenerated;
+	secretKey *sks[nkeys];
+	signature *partialSigns[nkeys];
+	signature *combinedSignature;
+	signature *combinedSignatureRegenerated;
+	zkToken* token;
+	zkToken* tokenRegenerated;
+	int nIndexReveal=2;
+    int indexReveal[]={0,2};
+	Zp *revealedAttributes[nIndexReveal];
+	Zp *epoch=zpFromInt(12034);
+
+	changeNattr(nattr);
+	seedRng(seed,seedLength);
+	for(int i=0;i<nattr;i++)
+		attributes[i]=zpRandom(rng);
+	for(int i=0;i<nkeys;i++)
+		keyGen(&sks[i],&pks[i]);
+	aggrKey=keyAggr((const publicKey **)pks,nkeys);
+	char aggrKeySerial[dpabcPkByteSize(aggrKey)];
+	dpabcPkToBytes(aggrKeySerial,aggrKey);
+	aggrKeyRegenerated=dpabcPkFromBytes(aggrKeySerial);
+	assert_true(dpabcPkEquals(aggrKey,aggrKeyRegenerated));
+	for(int i=0;i<nkeys;i++)
+		partialSigns[i]=sign(sks[i],epoch,(const Zp **)attributes);
+	combinedSignature=combine((const publicKey **)pks,(const signature **)partialSigns,nkeys); 
+	char signSerial[dpabcSignByteSize()];
+	dpabcSignToBytes(signSerial,combinedSignature);
+	combinedSignatureRegenerated=dpabcSignFromBytes(signSerial);
+	assert_true(verify(aggrKeyRegenerated,combinedSignature,epoch,(const Zp **)attributes));
+	token=presentZkToken(aggrKeyRegenerated,combinedSignatureRegenerated,epoch,(const Zp **)attributes,indexReveal,nIndexReveal,msg,msgLength);
+	char tokenSerial[dpabcZkByteSize(token)];
+	dpabcZkToBytes(tokenSerial,token);
+	tokenRegenerated=dpabcZkFromBytes(tokenSerial);
+	revealedAttributes[0]=zpCopy(attributes[0]);
+	revealedAttributes[1]=zpCopy(attributes[2]);
+	assert_true(verifyZkToken(tokenRegenerated,aggrKeyRegenerated,epoch,(const Zp **)revealedAttributes,indexReveal,nIndexReveal,msg,msgLength));
+	for(int i=0;i<nattr;i++)
+		zpFree(attributes[i]);
+	for(int i=0;i<nkeys;i++){
+		dpabcPkFree(pks[i]);
+		dpabcSkFree(sks[i]);
+		dpabcSignFree(partialSigns[i]);
+	}
+	dpabcSignFree(combinedSignature);
+	dpabcSignFree(combinedSignatureRegenerated);
+	dpabcPkFree(aggrKey);
+	dpabcPkFree(aggrKeyRegenerated);
+	for(int i=0;i<nIndexReveal;i++)
+		zpFree(revealedAttributes[i]);
+	dpabcZkFree(token);
+	dpabcZkFree(tokenRegenerated);
+	rgFree(rng);
+	dpabcFreeStateData();
+}
+
 int main()
 {
     const struct CMUnitTest tests[] =
     {
         cmocka_unit_test(test_hidden_indexes_computation),
 		cmocka_unit_test(test_simple_complete_flow),
-		cmocka_unit_test(test_fraudulent_modifications_flow)
+		cmocka_unit_test(test_fraudulent_modifications_flow),
+		cmocka_unit_test(test_flow_with_serialization)
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);

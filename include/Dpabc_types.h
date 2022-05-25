@@ -42,10 +42,33 @@ typedef struct zkTokenImpl zkToken;
 
 /**
  * @brief Free memory from publicKey (and all its elements)
- * 
  * @param pk 
  */
 void dpabcPkFree(publicKey *pk);
+
+/**
+ * @brief Size of byte representation of a public key pk (when serializing with dpabcPkToBytes)
+ */
+int dpabcPkByteSize(const publicKey *pk);
+
+/**
+ * @brief Represent PublicKey element as byte array. Array is assumed to be big enough for copy
+ * @param res Byte array where it will be copied
+ * @param a Public key
+ */
+void dpabcPkToBytes(char *res, const publicKey *pk);
+
+/**
+ * @brief Generate public key from bytes (previously serialized). Has to be freed after usage.
+ * @param bytes Byte array of serialized element (assumed to have been correctly generated with dpabcPkToBytes())
+ */
+publicKey * dpabcPkFromBytes(const char *bytes);
+
+/**
+ * @brief Check equiality of public keys. Might be useful in some scenarios for checking validity of keys
+ * @return 1 if equals (i.e., all elements are equal), 0 if not
+ */
+int dpabcPkEquals(const publicKey *pk1, const publicKey *pk2);
 
 /**
  * @brief Free memory from secret key (and all its elements)
@@ -55,6 +78,24 @@ void dpabcPkFree(publicKey *pk);
 void dpabcSkFree(secretKey *sk);
 
 /**
+ * @brief Size of byte representation of a secret key sk (when serializing with dpabcSkToBytes)
+ */
+int dpabcSkByteSize(const secretKey *sk);
+
+/**
+ * @brief Represent secret key as byte array. Array is assumed to be big enough for copy
+ * @param res Byte array where it will be copied
+ * @param a Public key
+ */
+void dpabcSkToBytes(char *res, const secretKey *sk);
+
+/**
+ * @brief Generate secret key from bytes (previously serialized). Has to be freed after usage.
+ * @param bytes Byte array of serialized element (assumed to have been correctly generated with dpabcSkToBytes())
+ */
+secretKey * dpabcSkFromBytes(const char *bytes);
+
+/**
  * @brief Free memory from signature (and all its elements)
  * 
  * @param sign 
@@ -62,11 +103,47 @@ void dpabcSkFree(secretKey *sk);
 void dpabcSignFree(signature *sign);
 
 /**
+ * @brief Size of byte representation of a signature (when serializing with dpabcSignToBytes)
+ */
+int dpabcSignByteSize();
+
+/**
+ * @brief Represent signature as byte array. Array is assumed to be big enough for copy
+ * @param res Byte array where it will be copied
+ * @param a Public key
+ */
+void dpabcSignToBytes(char *res, const signature *sig);
+
+/**
+ * @brief Generate signature from bytes (previously serialized). Has to be freed after usage.
+ * @param bytes Byte array of serialized element (assumed to have been correctly generated with dpabcSignToBytes())
+ */
+signature * dpabcSignFromBytes(const char *bytes);
+
+/**
  * @brief Free memory from secret zk token (and all its elements)
  * 
  * @param zk 
  */
 void dpabcZkFree(zkToken *zk);
+
+/**
+ * @brief Size of byte representation of a zero knowledge token zk(when serializing with dpabcZkToBytes)
+ */
+int dpabcZkByteSize(zkToken *zk);
+
+/**
+ * @brief Represent zkToken as byte array. Array is assumed to be big enough for copy
+ * @param res Byte array where it will be copied
+ * @param a Public key
+ */
+void dpabcZkToBytes(char *res, const zkToken *zk);
+
+/**
+ * @brief Generate zkToken from bytes (previously serialized). Has to be freed after usage.
+ * @param bytes Byte array of serialized element (assumed to have been correctly generated with dpabcZkToBytes())
+ */
+zkToken * dpabcZkFromBytes(const char *bytes);
 
 
 #endif 

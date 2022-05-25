@@ -54,7 +54,7 @@ void keyGen(secretKey ** sk, publicKey ** pk){
 publicKey* keyAggr(const publicKey *pks[], int nkeys){
     //Error handling:Check sizes match for keys
     //Error handling: Check nkeys value
-    size_t n=pks[0]->n;
+    uint8_t n=pks[0]->n;
     Zp *t[nkeys];
     publicKey * avk=malloc(sizeof(publicKey)+sizeof(G1*[n]));
     G1 *aux;
@@ -109,7 +109,7 @@ signature* sign(const secretKey *sk, const Zp *epoch, const Zp *attributes[]){
     //Error handling: Check attributes/key sizes
     signature *result=malloc(sizeof(signature));
     Zp *exp, *aux;
-    size_t n=sk->n;
+    uint8_t n=sk->n;
     //Obtain (m',h) <- H0(m)
     hash0(attributes,n,&result->mprime,&result->sigma1);
     //Generate exponent of third member of the signature sigma2
