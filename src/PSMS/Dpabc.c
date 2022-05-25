@@ -251,7 +251,6 @@ zkToken* presentZkToken(const publicKey * pk, const signature *sign, const Zp *e
         g1Add(auxG1,aux2G1);
     }
     pairRes=pair(auxG1,token->sigma1);
-    //TODO Valgrind complains about uninitialized value coming from g2ToBytes/ECP2_BLS12381_toOctet (cannot find that issue)
     hash2(message,messageSize,pk,token->sigma1,token->sigma2,pairRes, &token->c); 
     //Calculate v_i= ran_i - c * i
     auxZp=zpCopy(token->c);
