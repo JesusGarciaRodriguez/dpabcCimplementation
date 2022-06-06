@@ -16,12 +16,13 @@ pipeline {
 
 		stage('Test') {
 			environment {
-				
+				CMOCKA_MESSAGE_OUTPUT = 'XML'
+				CMOCKA_XML_FILE = '%g_cmtestresult.xml'
 			}
 			steps {
 				sh '''
 				    cd build
-				    ctest 2>ctesterror.xml
+				    ctest
 				'''
 			}
 		}
