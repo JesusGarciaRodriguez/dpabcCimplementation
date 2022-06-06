@@ -227,14 +227,14 @@ static void test_flow_with_serialization(void **state)
 
 int main()
 {
-    const struct CMUnitTest tests[] =
+    const struct CMUnitTest dpabctests[] =
     {
         cmocka_unit_test(test_hidden_indexes_computation),
 		cmocka_unit_test(test_simple_complete_flow),
 		cmocka_unit_test(test_fraudulent_modifications_flow),
 		cmocka_unit_test(test_flow_with_serialization)
     };
-	cmocka_set_message_output(CM_OUTPUT_XML);
-	// Define environment variable CMOCKA_XML_FILE=testresults/libc.xml buildresults/test/libc.bin
-    return cmocka_run_group_tests(tests, NULL, NULL);
+	//cmocka_set_message_output(CM_OUTPUT_XML);
+	// Define environment variable CMOCKA_XML_FILE=testresults/libc.xml 
+    return cmocka_run_group_tests(dpabctests, NULL, NULL);
 }
