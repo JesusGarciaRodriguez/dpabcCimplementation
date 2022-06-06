@@ -5,6 +5,7 @@ pipeline {
 		stage('Build') {
 			steps {
 				sh '''
+					rm -rf build
 					mkdir build
 					cd build
 					cmake ..
