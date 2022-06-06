@@ -205,7 +205,7 @@ static void test_flow_with_serialization(void **state)
 	tokenRegenerated=dpabcZkFromBytes(tokenSerial);
 	revealedAttributes[0]=zpCopy(attributes[0]);
 	revealedAttributes[1]=zpCopy(attributes[2]);
-	assert_false(verifyZkToken(tokenRegenerated,aggrKeyRegenerated,epoch,(const Zp **)revealedAttributes,indexReveal,nIndexReveal,msg,msgLength));
+	assert_true(verifyZkToken(tokenRegenerated,aggrKeyRegenerated,epoch,(const Zp **)revealedAttributes,indexReveal,nIndexReveal,msg,msgLength));
 	for(int i=0;i<nattr;i++)
 		zpFree(attributes[i]);
 	for(int i=0;i<nkeys;i++){
