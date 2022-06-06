@@ -16,7 +16,7 @@ pipeline {
 
 		stage('Test') {
 			environment {
-				CMOCKA_MESSAGE_OUTPUT = 'XML'
+				
 			}
 			steps {
 				sh '''
