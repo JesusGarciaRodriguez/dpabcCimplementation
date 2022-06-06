@@ -36,7 +36,7 @@ pipeline {
 		stage('Cleanup'){
 			steps {
 				sh '''
-					rm -rf build
+					echo rm -rf build
 				'''
 			}
 		}
