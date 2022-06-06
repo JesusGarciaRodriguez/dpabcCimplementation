@@ -234,6 +234,7 @@ int main()
 		cmocka_unit_test(test_fraudulent_modifications_flow),
 		cmocka_unit_test(test_flow_with_serialization)
     };
-
+	cmocka_set_message_output(CM_OUTPUT_XML);
+	// Define environment variable CMOCKA_XML_FILE=testresults/libc.xml buildresults/test/libc.bin
     return cmocka_run_group_tests(tests, NULL, NULL);
 }
