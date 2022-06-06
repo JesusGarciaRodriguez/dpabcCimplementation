@@ -17,7 +17,7 @@ pipeline {
 		stage('Test') {
 			environment {
 				CMOCKA_MESSAGE_OUTPUT = 'XML'
-				CMOCKA_XML_FILE = 'cm_%g.xml'
+				CMOCKA_XML_FILE = 'testresults/%g_cmtestresult.xml'
 			}
 			steps {
 				sh '''
@@ -29,7 +29,7 @@ pipeline {
 		
 		stage('Report') {
 			steps {
-				junit 'build/cmocka/*.xml'
+				junit 'build/**/*cmtestresult.xml'
 			}
 		}
 
