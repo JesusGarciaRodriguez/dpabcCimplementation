@@ -21,7 +21,7 @@ pipeline {
 			steps {
 				sh '''
 				    cd build
-				    ctest
+				    ctest 2>ctesterror.xml
 				'''
 			}
 		}
