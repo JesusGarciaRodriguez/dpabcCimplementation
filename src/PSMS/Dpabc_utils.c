@@ -18,6 +18,7 @@ void hash0(const Zp *m[], int mSize, Zp ** z, G2 ** g){
     *g=hashToG2(bytes,nBytes+TAG_length);
 }
 
+//TODO Add domain separation to rest of methods
 Zp *hashPk(const publicKey * pk){
     int g1Bytes=g1ByteSize();
     int nBytes=g1Bytes*(pk->n+3);

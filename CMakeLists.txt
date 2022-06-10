@@ -10,7 +10,7 @@ set(DCMAKE_SH="CMAKE_SH-NOTFOUND")
 
 # Fix for cmocka in windows
 if(WIN32)
-    set(CMOCKA_PATH "C:/msys64/var/local/cmocka/cmocka.dll")
+    set(CMOCKA_PATH "C:/MinGW/bin/cmocka/bin/cmocka.dll")
 endif(WIN32)
 
 # Set default value for wrapper library instantiation 
@@ -51,12 +51,13 @@ target_link_libraries(dpabc_example dpabc_psms)
 # Testing
 enable_testing()
 
+
 add_cmocka_test(pabcTestCmocka 
                 SOURCES "${TEST_PATH_PABC}/main.c" 
                 LINK_LIBRARIES dpabc_psms cmocka)
                 
 # Modifying output folders for libs/binaries
-set_target_properties(dpabc_example
+set_target_properties(dpabc_example dpabc_psms
 PROPERTIES
 ARCHIVE_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/output/lib"
 LIBRARY_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/output/lib"
