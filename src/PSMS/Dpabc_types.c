@@ -35,7 +35,7 @@ void dpabcPkToBytes(char *res, const publicKey *pk){
 publicKey * dpabcPkFromBytes(const char *bytes){
     int g1Bytes=g1ByteSize();
     char * aux=bytes;
-    uint8_t n=bytes[0];
+    uint16_t n=bytes[0];
     publicKey *res= malloc(sizeof(publicKey)+sizeof(G1*[n]));
     res->n=n;
     aux=aux+1;
@@ -100,7 +100,7 @@ void dpabcSkToBytes(char *res, const secretKey *sk){
 secretKey * dpabcSkFromBytes(const char *bytes){
     int zpBytes=zpByteSize();
     char * aux=bytes;
-    uint8_t n=bytes[0];
+    uint16_t n=bytes[0];
     secretKey *res= malloc(sizeof(secretKey)+sizeof(Zp*[n]));
     res->n=n;
     aux=aux+1;
@@ -193,7 +193,7 @@ zkToken * dpabcZkFromBytes(const char *bytes){
     int g2bytes=g2ByteSize();
     int zpBytes=zpByteSize();
     char *aux=bytes;
-    uint8_t n=bytes[0];
+    uint16_t n=bytes[0];
     zkToken * res=malloc(sizeof(zkToken)+sizeof(Zp*[n]));
     res->n=n;
     aux=aux+1;

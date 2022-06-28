@@ -7,13 +7,13 @@
 #include <g3.h>
 #include <stdint.h>
 
-//We use uint8_t for number of attributes, setting a maximum of 255 (it would be non-practical long before reaching that number)
+//We use uint16_t for number of attributes, setting a maximum of 255 (it would be non-practical long before reaching that number)
 
 struct secretKeyImpl{
     Zp *x;
     Zp *y_m;
     Zp *y_epoch;
-    uint8_t n;   
+    uint16_t n;   
     Zp *y[];
 };
 
@@ -21,7 +21,7 @@ struct publicKeyImpl{
     G1 *vx;
     G1 *vy_m;
     G1 *vy_epoch;
-    uint8_t n; 
+    uint16_t n; 
     G1 *vy[];
 };
 
@@ -37,7 +37,7 @@ struct zkTokenImpl{
     Zp *c;
     Zp *v_t;
     Zp *v_mprime;
-    uint8_t n; 
+    uint16_t n; 
     Zp *v_mj[];
 };
 

@@ -54,7 +54,7 @@ void keyGen(secretKey ** sk, publicKey ** pk){
 publicKey* keyAggr(const publicKey *pks[], int nkeys){
     //Error handling:Check sizes match for keys
     //Error handling: Check nkeys value
-    uint8_t n=pks[0]->n;
+    uint16_t n=pks[0]->n;
     Zp *t[nkeys];
     publicKey * avk=malloc(sizeof(publicKey)+sizeof(G1*[n]));
     G1 *aux;
@@ -109,7 +109,7 @@ signature* sign(const secretKey *sk, const Zp *epoch, const Zp *attributes[]){
     //Error handling: Check attributes/key sizes
     signature *result=malloc(sizeof(signature));
     Zp *exp, *aux;
-    uint8_t n=sk->n;
+    uint16_t n=sk->n;
     //Obtain (m',h) <- H0(m)
     hash0(attributes,n,&result->mprime,&result->sigma1);
     //Generate exponent of third member of the signature sigma2
@@ -246,8 +246,13 @@ zkToken* presentZkToken(const publicKey * pk, const signature *sign, const Zp *e
     g1Mul(aux2G1,token->v_mprime);
     g1Add(auxG1,aux2G1);
     for(int j=0;j<nhidden;j++){
+        printf("%d ",j);
         g1CopyValue(aux2G1,pk->vy[hidden[j]]);
+        if(j%56==1)
+            g1Print(aux2G1);
         g1Mul(aux2G1,token->v_mj[j]);
+        if(j%56==1)
+            g1Print(aux2G1);
         g1Add(auxG1,aux2G1);
     }
     pairRes=pair(auxG1,token->sigma1);
@@ -261,6 +266,7 @@ zkToken* presentZkToken(const publicKey * pk, const signature *sign, const Zp *e
     zpSub(token->v_mprime,auxZp);
     for(int j=0;j<nhidden;j++){
         zpCopyValue(auxZp,token->c);
+        
         zpMul(auxZp,attributes[hidden[j]]);
         zpSub(token->v_mj[j],auxZp);
     }
