@@ -246,13 +246,8 @@ zkToken* presentZkToken(const publicKey * pk, const signature *sign, const Zp *e
     g1Mul(aux2G1,token->v_mprime);
     g1Add(auxG1,aux2G1);
     for(int j=0;j<nhidden;j++){
-        printf("%d ",j);
         g1CopyValue(aux2G1,pk->vy[hidden[j]]);
-        if(j%56==1)
-            g1Print(aux2G1);
         g1Mul(aux2G1,token->v_mj[j]);
-        if(j%56==1)
-            g1Print(aux2G1);
         g1Add(auxG1,aux2G1);
     }
     pairRes=pair(auxG1,token->sigma1);
