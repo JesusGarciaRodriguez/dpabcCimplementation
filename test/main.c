@@ -36,7 +36,7 @@ static void test_hidden_indexes_computation(void **state)
 
 static void test_simple_complete_flow(void **state)
 {
-	int nattr=3;
+	int nattr=15;
 	int nkeys=2;
     char * seed="SeedForTheTest_test_simple_complete_flow";
 	char * msg="signedMessage_flow";
