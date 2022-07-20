@@ -1,0 +1,159 @@
+#include <stdio.h>
+#include <Zp.h>
+#include <g1.h>
+#include <g2.h>
+#include <g3.h>
+#include <pair.h>
+#include <time.h>
+#include <Dpabc.h>
+#include "../../lib/pfecCwrapper/src/Miracl_BLS12381_64b/types.h"
+
+#define NREPEATS 10
+#define NWARM	20
+
+
+static inline G1* pedersencommit(G1* res, G1* aux, G1* g, G1* h, Zp* x, Zp* z){
+    g1CopyValue(res,g);
+    g1CopyValue(aux,h);
+    g1Mul(res,x);
+    g1Mul(aux,z);
+    g1Add(res,aux);
+    return res;
+}
+
+long pedersenBenchmark(int n, ranGen * rng){
+    Zp *aux=zpRandom(rng);
+    Zp *aux2=zpRandom(rng);
+    G1 *g=g1Generator();
+    G1 *h=g1Generator();
+    g1Mul(g,aux);
+    zpRandomValue(rng,aux);
+    g1Mul(g,aux);
+    clock_t start_time,end_time;
+    G1 *aux1g=g1Copy(g);
+    G1 *aux2h=g1Copy(h);
+	for(int j=0;j<NWARM+NREPEATS;j++){
+		if(j==NWARM)
+			start_time=clock();
+		for(int i=0;i<n;i++){
+        	pedersencommit(aux1g,aux2h,g,h,aux,aux2);
+    	}
+	}
+	end_time=clock();
+    g1Free(g);
+    g1Free(h);
+    g1Free(aux1g);
+    g1Free(aux2h);
+    zpFree(aux);
+    zpFree(aux2);
+    return (long) end_time-start_time;
+}
+
+long innerProductBenchmark(int n, ranGen * rng){ //Just assume it is n-exponientiation
+    G1 *res1, *res2;
+    G1 *auxG1=g1Generator();
+    Zp *auxZp=zpFromInt(0);
+    G1 **bases;
+    Zp **scalars;
+    clock_t start_time, end_time;
+	bases=malloc(n*sizeof(G1*));
+	scalars=malloc(n*sizeof(Zp*));
+	for(int i=0;i<n;i++){
+		scalars[i]=zpRandom(rng);
+		bases[i]=g1Generator();
+		zpRandomValue(rng,auxZp);
+		g1Mul(bases[i],auxZp);
+	}
+	for(int j=0;j<NWARM+NREPEATS;j++){
+		if(j==NWARM)
+			start_time=clock();
+		res2=g1Muln(bases,scalars,n);
+		g1Free(res2);
+	}
+	end_time=clock();
+	for(int i=0;i<n;i++){
+		g1Free(bases[i]);
+		zpFree(scalars[i]);
+	}
+	free(bases);
+	free(scalars);
+    g1Free(auxG1);
+    zpFree(auxZp);
+	return end_time-start_time;
+}
+
+long credentialBenchmark(int n,ranGen* rng){
+	clock_t start_time, end_time;
+	int nkeys=2;
+	int	nattr=n+5; 
+    char * seed="SeedForBenchmarkBinary";
+	char * msg="signedMessage";
+	int msgLength=13;
+	int seedLength=23;
+	Zp **attributes=malloc(nattr*sizeof(Zp*));
+	publicKey **pks=malloc(nkeys*sizeof(publicKey*));
+	publicKey *aggrKey;
+	secretKey **sks=malloc(nkeys*sizeof(secretKey*));
+	signature **partialSigns=malloc(nkeys*sizeof(signature*));
+	signature *combinedSignature;
+	zkToken* token;
+	int nIndexReveal=2;
+    int indexReveal[]={0,2};
+	Zp *epoch=zpFromInt(12034);
+    changeNattr(nattr);
+	seedRng(seed,seedLength);
+	for(int i=0;i<nattr;i++)
+		attributes[i]=zpRandom(rng);
+	for(int i=0;i<nkeys;i++)
+		keyGen(&(sks[i]),&(pks[i]));
+	aggrKey=keyAggr((const publicKey **)pks,nkeys);
+	for(int i=0;i<nkeys;i++)
+		partialSigns[i]=sign(sks[i],epoch,(const Zp **)attributes);
+	combinedSignature=combine((const publicKey **)pks,(const signature **)partialSigns,nkeys);
+	for(int j=0;j<NWARM+NREPEATS;j++){
+		if(j==NWARM)
+			start_time=clock();
+		token=presentZkToken(aggrKey,combinedSignature,epoch,(const Zp **)attributes,indexReveal,nIndexReveal,msg,msgLength);
+		dpabcZkFree(token);    	
+		
+	}
+	end_time=clock();
+	for(int i=0;i<nattr;i++)
+		zpFree(attributes[i]);
+	for(int i=0;i<nkeys;i++){
+		dpabcPkFree(pks[i]);
+		dpabcSkFree(sks[i]);
+		dpabcSignFree(partialSigns[i]);
+	}
+	dpabcSignFree(combinedSignature);
+	dpabcPkFree(aggrKey);
+    zpFree(epoch);
+	free(pks);
+	free(attributes);
+	free(sks);
+	free(partialSigns);
+	dpabcFreeStateData();
+	return end_time-start_time;
+}
+
+long matchingBenchmark(int n,ranGen* rng){
+	clock_t start_time, end_time;
+	//TODO Compute see how much it is
+	return 0;
+}
+
+int main() {
+    char bytes[]="SeedForbenchmarkingBiometricsPaper";
+    ranGen *rng=rgInit(bytes,sizeof(bytes)/sizeof(bytes[0]));
+    int n=400;
+	printf("Bench Pedersen commitments\n");
+    printf("Mean execution time in %f seconds\n",(double) pedersenBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC));
+	printf("Bench InnerProduct\n");
+	printf("Mean execution time in %f seconds\n",(double) innerProductBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC));
+	printf("Bench Valid Credential\n");
+	printf("Mean execution time in %f seconds\n",(double) credentialBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC));
+	printf("Bench matching proof\n");
+	printf("Mean execution time in %f seconds\n",(double) matchingBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC));
+    rgFree(rng);
+    return 0;
+}

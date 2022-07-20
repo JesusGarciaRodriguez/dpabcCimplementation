@@ -11,7 +11,7 @@ int main() {
     char * seed="SeedForMainExampleBinary";
 	char * msg="signedMessage";
 	int msgLength=13;
-	int seedLength=40;
+	int seedLength=23;
 	Zp **attributes=malloc(nattr*sizeof(Zp*));
 	ranGen * rng=rgInit(seed,seedLength);
 	publicKey **pks=malloc(nkeys*sizeof(publicKey*));
