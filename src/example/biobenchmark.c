@@ -8,8 +8,8 @@
 #include <Dpabc.h>
 #include "../../lib/pfecCwrapper/src/Miracl_BLS12381_64b/types.h"
 
-#define NREPEATS 10
-#define NWARM	20
+#define NREPEATS 20
+#define NWARM	30
 
 
 static inline G1* pedersencommit(G1* res, G1* aux, G1* g, G1* h, Zp* x, Zp* z){
@@ -28,7 +28,7 @@ long pedersenBenchmark(int n, ranGen * rng){
     G1 *h=g1Generator();
     g1Mul(g,aux);
     zpRandomValue(rng,aux);
-    g1Mul(g,aux);
+    g1Mul(h,aux);
     clock_t start_time,end_time;
     G1 *aux1g=g1Copy(g);
     G1 *aux2h=g1Copy(h);
@@ -137,9 +137,22 @@ long credentialBenchmark(int n,ranGen* rng){
 }
 
 long matchingBenchmark(int n,ranGen* rng){
-	clock_t start_time, end_time;
-	//TODO Compute see how much it is
-	return 0;
+	int number=2*n;
+	Zp *aux=zpRandom(rng);
+    G1 *g=g1Generator();
+    g1Mul(g,aux);
+    clock_t start_time,end_time;
+	for(int j=0;j<NWARM+NREPEATS;j++){
+		if(j==NWARM)
+			start_time=clock();
+		for(int i=0;i<number;i++){
+        	g1Mul(g,aux);
+    	}
+	}
+	end_time=clock();
+    g1Free(g);
+    zpFree(aux);
+    return (long) end_time-start_time;
 }
 
 int main() {
