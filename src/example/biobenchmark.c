@@ -136,29 +136,50 @@ long credentialBenchmark(int n,ranGen* rng){
 	return end_time-start_time;
 }
 
-long matchingBenchmark(int n,ranGen* rng){
-	int number=2*n;
+long matchingBenchmark(int l,ranGen* rng){
+	int totalL=2*l;
 	Zp *aux=zpRandom(rng);
+	Zp *aux2=zpRandom(rng);
     G1 *g=g1Generator();
+	G1 *h=g1Generator();
+	G1 *y=g1Generator();
     g1Mul(g,aux);
+	zpRandomValue(rng,aux);
+	g1Mul(h,aux);
+	zpRandomValue(rng,aux);
+	g1Mul(y,aux);
+	G1 *aux1g=g1Copy(g);
+    G1 *aux2h=g1Copy(h);
     clock_t start_time,end_time;
 	for(int j=0;j<NWARM+NREPEATS;j++){
 		if(j==NWARM)
 			start_time=clock();
-		for(int i=0;i<number;i++){
-        	g1Mul(g,aux);
+		for(int i=0;i<totalL;i++){
+        	g1Mul(h,aux); //g^bh^r (b is a bit, so we only need one actual exponentiation)
+    	}
+		for(int i=0;i<totalL;i++){
+        	pedersencommit(aux1g,aux2h,g,h,aux,aux2); //g^xh^r' for "valid branch" of OR proof
+    	}
+		for(int i=0;i<totalL;i++){
+        	pedersencommit(aux1g,aux2h,g,h,aux,aux2); //g^xh^r''y^-c for "simulated branch" of OR proof
+			g1Mul(y,aux); 
+			g1Add(aux1g,y);
     	}
 	}
 	end_time=clock();
     g1Free(g);
+	g1Free(h);
+	g1Free(y);
     zpFree(aux);
+	zpFree(aux2);
     return (long) end_time-start_time;
 }
 
 int main() {
     char bytes[]="SeedForbenchmarkingBiometricsPaper";
     ranGen *rng=rgInit(bytes,sizeof(bytes)/sizeof(bytes[0]));
-    int n=400;
+    int n=600; //Number of components of the biometric template
+	int l=100; //Number of bits used for representation of biometric template components, affects the range proof
 	printf("Bench Pedersen commitments\n");
     printf("Mean execution time in %f seconds\n",(double) pedersenBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC));
 	printf("Bench InnerProduct\n");
@@ -166,7 +187,7 @@ int main() {
 	printf("Bench Valid Credential\n");
 	printf("Mean execution time in %f seconds\n",(double) credentialBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC));
 	printf("Bench matching proof\n");
-	printf("Mean execution time in %f seconds\n",(double) matchingBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC));
+	printf("Mean execution time in %f seconds\n",(double) matchingBenchmark(l,rng)/ (NREPEATS*CLOCKS_PER_SEC));
     rgFree(rng);
     return 0;
 }
