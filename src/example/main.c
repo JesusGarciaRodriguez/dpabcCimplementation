@@ -6,7 +6,7 @@
 
 int main() {
     printf("Starting example\n");
-    int nattr=600; 
+    int nattr=400; 
 	int nkeys=2;
     char * seed="SeedForMainExampleBinary";
 	char * msg="signedMessage";
