@@ -155,15 +155,13 @@ long matchingBenchmark(int l,ranGen* rng){
 		if(j==NWARM)
 			start_time=clock();
 		for(int i=0;i<totalL;i++){
-        	g1Mul(h,aux); //g^bh^r (b is a bit, so we only need one actual exponentiation)
+        	g1Mul(h,aux); //g_i^b_ih_i^r_i (b is a bit, so we only need one actual exponentiation)
     	}
 		for(int i=0;i<totalL;i++){
-        	pedersencommit(aux1g,aux2h,g,h,aux,aux2); //g^xh^r' for "valid branch" of OR proof
+        	g1Mul(h,aux); //h_i^r_i' for "valid branch" of OR proof (the other part is again bit exponentiation so it does not affect)
     	}
 		for(int i=0;i<totalL;i++){
-        	pedersencommit(aux1g,aux2h,g,h,aux,aux2); //g^xh^r''y^-c for "simulated branch" of OR proof
-			g1Mul(y,aux); 
-			g1Add(aux1g,y);
+        	pedersencommit(aux1g,aux2h,g,h,aux,aux2); //h^r_i''y_i^-c for "simulated branch" of OR proof, where you cannot precompute (nor lookup table) the y_i
     	}
 	}
 	end_time=clock();
@@ -178,16 +176,22 @@ long matchingBenchmark(int l,ranGen* rng){
 int main() {
     char bytes[]="SeedForbenchmarkingBiometricsPaper";
     ranGen *rng=rgInit(bytes,sizeof(bytes)/sizeof(bytes[0]));
+	double resPed,resCred,resInner,resMatch;
     int n=600; //Number of components of the biometric template
 	int l=100; //Number of bits used for representation of biometric template components, affects the range proof
 	printf("Bench Pedersen commitments\n");
-    printf("Mean execution time in %f seconds\n",(double) pedersenBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC));
+	resPed=(double) pedersenBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC);
+    printf("Mean execution time in %f seconds\n",resPed);
 	printf("Bench InnerProduct\n");
-	printf("Mean execution time in %f seconds\n",(double) innerProductBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC));
+	resInner=(double) innerProductBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC);
+	printf("Mean execution time in %f seconds\n",resInner);
 	printf("Bench Valid Credential\n");
-	printf("Mean execution time in %f seconds\n",(double) credentialBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC));
+	resCred=(double) credentialBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC);
+	printf("Mean execution time in %f seconds\n",resCred);
 	printf("Bench matching proof\n");
-	printf("Mean execution time in %f seconds\n",(double) matchingBenchmark(l,rng)/ (NREPEATS*CLOCKS_PER_SEC));
+	resMatch=(double) matchingBenchmark(l,rng)/ (NREPEATS*CLOCKS_PER_SEC);
+	printf("Mean execution time in %f seconds\n",resMatch);
+	printf("Total execution time: %f seconds\n",resPed+resCred+resInner+resMatch);
     rgFree(rng);
     return 0;
 }
