@@ -14,29 +14,25 @@
 
 
 
-static inline G1* pedersencommit(G1* res, G1* aux, G1* g, G1* h, Zp* x, Zp* z){
+static inline void pedersencommit(G1* res, G1* aux, G1* g, G1* h, Zp* x, Zp* z){
     g1CopyValue(res,g);
     g1CopyValue(aux,h);
     g1Mul(res,x);
     g1Mul(aux,z);
     g1Add(res,aux);
-    return res;
 }
 
-static inline void pedersencommitLT(G1** ltg, G1** lth, Zp* x, Zp* z){
-    G1* res1=g1MulLookup(ltg,x);
-    G1* res2=g1MulLookup(lth,z);
-    g1Add(res1,res2);
-	g1Free(res1);
-	g1Free(res2);
+static inline void pedersencommitLT(G1* res, G1* aux, G1** ltg, G1** lth, Zp* x, Zp* z){
+    g1MulLookupWithoutAllocation(res,ltg,x);
+    g1MulLookupWithoutAllocation(aux,lth,z);
+    g1Add(res,aux);
 }
 
-static inline void pedersencommitLT1(G1* aux, G1** lth, G1* y, Zp* x, Zp* z){
+static inline void pedersencommitLT1(G1* res, G1* aux, G1** lth, G1* y, Zp* x, Zp* z){
     g1CopyValue(aux,y);
-    G1* res=g1MulLookup(lth,x);
+    g1MulLookupWithoutAllocation(res,lth,x);
     g1Mul(aux,z);
     g1Add(res,aux);
-	g1Free(res);
 }
 
 long pedersenBenchmark(int n, ranGen * rng){
@@ -68,17 +64,23 @@ long pedersenBenchmark(int n, ranGen * rng){
 }
 
 long pedersenBenchmarkLT(int n, ranGen * rng, G1** ltg, G1** lth){
+	G1 *aux1g=g1Generator();
+    G1 *aux2g=g1Generator();
     Zp *aux=zpRandom(rng);
     Zp *aux2=zpRandom(rng);
     clock_t start_time,end_time;
 	for(int j=0;j<NWARM+NREPEATS;j++){
+		zpRandomValue(rng,aux);
+		zpRandomValue(rng,aux2);
 		if(j==NWARM)
 			start_time=clock();
 		for(int i=0;i<n;i++){
-        	pedersencommitLT(ltg,lth,aux,aux2);
+        	pedersencommitLT(aux1g,aux2g,ltg,lth,aux,aux2);
     	}
 	}
 	end_time=clock();
+	g1Free(aux1g);
+	g1Free(aux2g);
     zpFree(aux);
     zpFree(aux2);
     return (long) end_time-start_time;
@@ -210,13 +212,16 @@ long matchingBenchmark(int l,ranGen* rng){
 
 long matchingBenchmarkLT(int l,ranGen* rng, G1** lth){
 	int totalL=2*l;
+	G1 *aux1g=g1Generator();
+    G1 *aux2g=g1Generator();
 	Zp *aux=zpRandom(rng);
 	Zp *aux2=zpRandom(rng);
 	G1 *y=g1Generator();
 	g1Mul(y,aux);
-	G1 *auxg1=g1Copy(y);
     clock_t start_time,end_time;
 	for(int j=0;j<NWARM+NREPEATS;j++){
+		zpRandomValue(rng,aux);
+		zpRandomValue(rng,aux2);
 		if(j==NWARM)
 			start_time=clock();
 		for(int i=0;i<totalL;i++){
@@ -226,12 +231,13 @@ long matchingBenchmarkLT(int l,ranGen* rng, G1** lth){
         	g1MulLookup(lth,aux); //h^r_i' for "valid branch" of OR proof (the other part is again bit exponentiation so it does not affect)
     	}
 		for(int i=0;i<totalL;i++){
-        	pedersencommitLT1(auxg1,lth,y,aux,aux2); //h^r_i''y_i^-c for "simulated branch" of OR proof, where you cannot precompute (nor lookup table) the y_i
+        	pedersencommitLT1(aux1g,aux2g,lth,y,aux,aux2); //h^r_i''y_i^-c for "simulated branch" of OR proof, where you cannot precompute (nor lookup table) the y_i
     	}
 	}
 	end_time=clock();
 	g1Free(y);
-	g1Free(auxg1);
+	g1Free(aux1g);
+	g1Free(aux2g);
     zpFree(aux);
 	zpFree(aux2);
     return (long) end_time-start_time;
