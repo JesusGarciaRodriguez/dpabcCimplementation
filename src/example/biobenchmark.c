@@ -10,6 +10,8 @@
 
 #define NREPEATS 20
 #define NWARM	30
+#define USE_LOOKUP 1
+
 
 
 static inline G1* pedersencommit(G1* res, G1* aux, G1* g, G1* h, Zp* x, Zp* z){
@@ -19,6 +21,22 @@ static inline G1* pedersencommit(G1* res, G1* aux, G1* g, G1* h, Zp* x, Zp* z){
     g1Mul(aux,z);
     g1Add(res,aux);
     return res;
+}
+
+static inline void pedersencommitLT(G1** ltg, G1** lth, Zp* x, Zp* z){
+    G1* res1=g1MulLookup(ltg,x);
+    G1* res2=g1MulLookup(lth,z);
+    g1Add(res1,res2);
+	g1Free(res1);
+	g1Free(res2);
+}
+
+static inline void pedersencommitLT1(G1* aux, G1** lth, G1* y, Zp* x, Zp* z){
+    g1CopyValue(aux,y);
+    G1* res=g1MulLookup(lth,x);
+    g1Mul(aux,z);
+    g1Add(res,aux);
+	g1Free(res);
 }
 
 long pedersenBenchmark(int n, ranGen * rng){
@@ -44,6 +62,23 @@ long pedersenBenchmark(int n, ranGen * rng){
     g1Free(h);
     g1Free(aux1g);
     g1Free(aux2h);
+    zpFree(aux);
+    zpFree(aux2);
+    return (long) end_time-start_time;
+}
+
+long pedersenBenchmarkLT(int n, ranGen * rng, G1** ltg, G1** lth){
+    Zp *aux=zpRandom(rng);
+    Zp *aux2=zpRandom(rng);
+    clock_t start_time,end_time;
+	for(int j=0;j<NWARM+NREPEATS;j++){
+		if(j==NWARM)
+			start_time=clock();
+		for(int i=0;i<n;i++){
+        	pedersencommitLT(ltg,lth,aux,aux2);
+    	}
+	}
+	end_time=clock();
     zpFree(aux);
     zpFree(aux2);
     return (long) end_time-start_time;
@@ -173,25 +208,94 @@ long matchingBenchmark(int l,ranGen* rng){
     return (long) end_time-start_time;
 }
 
-int main() {
+long matchingBenchmarkLT(int l,ranGen* rng, G1** lth){
+	int totalL=2*l;
+	Zp *aux=zpRandom(rng);
+	Zp *aux2=zpRandom(rng);
+	G1 *y=g1Generator();
+	g1Mul(y,aux);
+	G1 *auxg1=g1Copy(y);
+    clock_t start_time,end_time;
+	for(int j=0;j<NWARM+NREPEATS;j++){
+		if(j==NWARM)
+			start_time=clock();
+		for(int i=0;i<totalL;i++){
+        	g1MulLookup(lth,aux); //g^b_i h^r_i (b is a bit, so we only need one actual exponentiation)
+    	}
+		for(int i=0;i<totalL;i++){
+        	g1MulLookup(lth,aux); //h^r_i' for "valid branch" of OR proof (the other part is again bit exponentiation so it does not affect)
+    	}
+		for(int i=0;i<totalL;i++){
+        	pedersencommitLT1(auxg1,lth,y,aux,aux2); //h^r_i''y_i^-c for "simulated branch" of OR proof, where you cannot precompute (nor lookup table) the y_i
+    	}
+	}
+	end_time=clock();
+	g1Free(y);
+	g1Free(auxg1);
+    zpFree(aux);
+	zpFree(aux2);
+    return (long) end_time-start_time;
+}
+
+int main(int argc, char **argv) {
+	int useLT=USE_LOOKUP;
+	if(argc==2){
+		useLT=atoi(argv[1]);
+	}
+	printf("Start benchmark for useLT value:%d\n",useLT);
     char bytes[]="SeedForbenchmarkingBiometricsPaper";
     ranGen *rng=rgInit(bytes,sizeof(bytes)/sizeof(bytes[0]));
 	double resPed,resCred,resInner,resMatch;
     int n=600; //Number of components of the biometric template
 	int l=100; //Number of bits used for representation of biometric template components, affects the range proof
-	printf("Bench Pedersen commitments\n");
-	resPed=(double) pedersenBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC);
-    printf("Mean execution time in %f seconds\n",resPed);
-	printf("Bench InnerProduct\n");
-	resInner=(double) innerProductBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC);
-	printf("Mean execution time in %f seconds\n",resInner);
-	printf("Bench Valid Credential\n");
-	resCred=(double) credentialBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC);
-	printf("Mean execution time in %f seconds\n",resCred);
-	printf("Bench matching proof\n");
-	resMatch=(double) matchingBenchmark(l,rng)/ (NREPEATS*CLOCKS_PER_SEC);
-	printf("Mean execution time in %f seconds\n",resMatch);
-	printf("Total execution time: %f seconds\n",resPed+resCred+resInner+resMatch);
-    rgFree(rng);
+	if(useLT){
+		int bsize=256;
+		Zp *aux=zpRandom(rng);
+		G1 *g=g1Generator();
+		G1 *h=g1Generator();
+		g1Mul(g,aux);
+		zpRandomValue(rng,aux);
+		g1Mul(h,aux);
+		G1** ltg=g1CompLookupTable(g,bsize);
+		G1** lth=g1CompLookupTable(h,bsize);
+		printf("Bench Pedersen commitments\n");
+		resPed= (double) pedersenBenchmarkLT(n,rng,ltg,lth)/ (NREPEATS*CLOCKS_PER_SEC);
+		printf("Mean execution time in %f seconds\n",resPed);
+		printf("Bench InnerProduct\n");
+		resInner=(double) innerProductBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC);
+		printf("Mean execution time in %f seconds\n",resInner);
+		printf("Bench Valid Credential\n");
+		resCred=(double) credentialBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC);
+		printf("Mean execution time in %f seconds\n",resCred);
+		printf("Bench matching proof\n");
+		resMatch=(double) matchingBenchmarkLT(l,rng,lth)/ (NREPEATS*CLOCKS_PER_SEC);
+		printf("Mean execution time in %f seconds\n",resMatch);
+		printf("Total execution time: %f seconds\n",resPed+resCred+resInner+resMatch);
+		rgFree(rng);
+		g1Free(g);
+		g1Free(h);
+		zpFree(aux);
+		for(int i=0;i<bsize;i++){
+			g1Free(ltg[i]);
+			g1Free(lth[i]);
+		} 
+		free(ltg);
+		free(lth);
+	} else{
+		printf("Bench Pedersen commitments\n");
+		resPed= (double) pedersenBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC);
+		printf("Mean execution time in %f seconds\n",resPed);
+		printf("Bench InnerProduct\n");
+		resInner=(double) innerProductBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC);
+		printf("Mean execution time in %f seconds\n",resInner);
+		printf("Bench Valid Credential\n");
+		resCred=(double) credentialBenchmark(n,rng)/ (NREPEATS*CLOCKS_PER_SEC);
+		printf("Mean execution time in %f seconds\n",resCred);
+		printf("Bench matching proof\n");
+		resMatch=(double) matchingBenchmark(l,rng)/ (NREPEATS*CLOCKS_PER_SEC);
+		printf("Mean execution time in %f seconds\n",resMatch);
+		printf("Total execution time: %f seconds\n",resPed+resCred+resInner+resMatch);
+	}
+	
     return 0;
 }
