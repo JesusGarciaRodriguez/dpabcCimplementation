@@ -53,6 +53,11 @@ add_executable(biometric_benchmark
         "${SRC_PATH_PABC}/example/biobenchmark.c")
 target_link_libraries(biometric_benchmark dpabc_psms)
 
+# Extension benchmark binary
+add_executable(extension_benchmark 
+        "${SRC_PATH_PABC}/example/extensionbenchmark.c")
+target_link_libraries(extension_benchmark dpabc_psms)
+
 # Testing
 enable_testing()
 
@@ -62,7 +67,7 @@ add_cmocka_test(pabcTestCmocka
                 LINK_LIBRARIES dpabc_psms cmocka)
                 
 # Modifying output folders for libs/binaries
-set_target_properties(dpabc_example dpabc_psms biometric_benchmark
+set_target_properties(dpabc_example dpabc_psms biometric_benchmark extension_benchmark
 PROPERTIES
 ARCHIVE_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/output/lib"
 LIBRARY_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/output/lib"
